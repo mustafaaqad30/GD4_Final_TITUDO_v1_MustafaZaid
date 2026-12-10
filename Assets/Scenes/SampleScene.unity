@@ -5070,6 +5070,14 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1935066611}
+    - target: {fileID: 2851008341235446478, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2851008341235446478, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7c01721bf83fdf34986e7097861635ab, type: 2}
     - target: {fileID: 2904879179024427800, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
       propertyPath: m_Mesh
       value: 
@@ -5094,6 +5102,14 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1580221683}
+    - target: {fileID: 5686747877270924208, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5686747877270924208, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ee90a6852259b724291af6c93a61c34e, type: 2}
     - target: {fileID: 5855580804058727060, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
       propertyPath: m_LocalScale.x
       value: 6.4295874
@@ -5146,6 +5162,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6019561483488107154, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6019561483488107154, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e3a25f7a26426604c987103cff9ddd34, type: 2}
+    - target: {fileID: 6509279200838534230, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6509279200838534230, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ee90a6852259b724291af6c93a61c34e, type: 2}
     - target: {fileID: 6597303050740783607, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
       propertyPath: m_Name
       value: NewEnvironment
