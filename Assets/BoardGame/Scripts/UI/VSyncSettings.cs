@@ -1,70 +1,50 @@
-
 using UnityEngine;
-using TMPro;
-using System.Collections.Generic;
+using UnityEngine.UI;
 
 public class VSyncSettings : MonoBehaviour
 {
-    [Header("VSync Dropdown")]
-    [SerializeField] private TMP_Dropdown vSyncDropdown;
+    [Header("VSync Toggle")]
+    [SerializeField] private Toggle vSyncToggle;
 
     private const string SaveKey = "VSync";
 
     private void Start()
     {
-        if (vSyncDropdown == null)
+        if (vSyncToggle == null)
         {
-            Debug.LogError("VSync Dropdown is not assigned!");
+            Debug.LogError("VSync Toggle is not assigned!");
             return;
         }
 
-        vSyncDropdown.ClearOptions();
+        bool savedValue = PlayerPrefs.GetInt(SaveKey, 0) == 1;
 
-        vSyncDropdown.AddOptions(new List<string>
-        {
-            "Off",
-            "On"
-        });
+        vSyncToggle.SetIsOnWithoutNotify(savedValue);
 
-        int savedValue = PlayerPrefs.GetInt(SaveKey, 0);
-        savedValue = Mathf.Clamp(savedValue, 0, 1);
-
-        vSyncDropdown.SetValueWithoutNotify(savedValue);
-        vSyncDropdown.RefreshShownValue();
-
-        vSyncDropdown.onValueChanged.AddListener(ChangeVSync);
+        vSyncToggle.onValueChanged.AddListener(ChangeVSync);
 
         ApplyVSync(savedValue);
     }
 
-    public void ChangeVSync(int value)
+    public void ChangeVSync(bool value)
     {
-        value = Mathf.Clamp(value, 0, 1);
-
         ApplyVSync(value);
 
-        PlayerPrefs.SetInt(SaveKey, value);
+        PlayerPrefs.SetInt(SaveKey, value ? 1 : 0);
         PlayerPrefs.Save();
     }
 
-    private void ApplyVSync(int value)
+    private void ApplyVSync(bool value)
     {
-        QualitySettings.vSyncCount = value;
+        QualitySettings.vSyncCount = value ? 1 : 0;
 
-        Debug.Log(
-            "[VSync Settings] Selected: " +
-            (value == 1 ? "On" : "Off") +
-            " | Current: " + QualitySettings.vSyncCount
-        );
+        Debug.Log("[VSync] " + (value ? "On" : "Off"));
     }
 
     private void OnDestroy()
     {
-        if (vSyncDropdown != null)
+        if (vSyncToggle != null)
         {
-            vSyncDropdown.onValueChanged.RemoveListener(
-                ChangeVSync
-            );
+            vSyncToggle.onValueChanged.RemoveListener(ChangeVSync);
         }
     }
 }
