@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -51,7 +52,7 @@ public class LobbyUI : MonoBehaviour
 
     private void Start()
     {
-        ShowPanel(lobbyPanel);
+        ShowPanel(loadingPanel);
         ClearErrors();
 
         if (openJoinRoomButton != null)
@@ -70,6 +71,7 @@ public class LobbyUI : MonoBehaviour
                 "[LobbyUI] NetworkManager or RelayConnectionManager missing."
             );
 
+            ShowPanel(lobbyPanel);
             ShowError("Network services unavailable.", lobbyPanel);
             return;
         }
@@ -96,6 +98,18 @@ public class LobbyUI : MonoBehaviour
         UpdateConnectionStatus(relayManager.Status);
 
         RefreshUI();
+        StartCoroutine(ShowInitialLoading());
+    }
+
+    private IEnumerator ShowInitialLoading()
+    {
+        yield return new WaitForSecondsRealtime(2f);
+
+        if (!connectionPending && !gameStarting &&
+            loadingPanel != null && loadingPanel.activeSelf)
+        {
+            ShowPanel(lobbyPanel);
+        }
     }
 
     private void Update()

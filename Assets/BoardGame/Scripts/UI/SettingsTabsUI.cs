@@ -12,6 +12,7 @@ public class SettingsTabsUI : MonoBehaviour
     public Image graphicsButton;
     public Image audioButton;
     public Image gameplayButton;
+    public Image closeButton;
 
     [Header("Tab Colors")]
     public Color selectedColor = new Color32(94, 88, 157, 255);
@@ -59,5 +60,8 @@ public class SettingsTabsUI : MonoBehaviour
 
         gameplayButton.color =
             selectedTab == 2 ? selectedColor : unselectedColor;
+
+        if (closeButton != null)
+            closeButton.color = unselectedColor;
     }
 }
