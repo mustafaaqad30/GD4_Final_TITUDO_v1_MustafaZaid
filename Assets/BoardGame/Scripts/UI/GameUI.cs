@@ -199,16 +199,16 @@ public class GameUI : MonoBehaviour
         if (localPlayer == 0)
         {
             manaText.text =
-                $"Mana: {gameManager.Player1Mana.Value}";
+                gameManager.Player1Mana.Value.ToString();
         }
         else if (localPlayer == 1)
         {
             manaText.text =
-                $"Mana: {gameManager.Player2Mana.Value}";
+                gameManager.Player2Mana.Value.ToString();
         }
         else
         {
-            manaText.text = "Mana: 0";
+            manaText.text = "0";
         }
     }
 
