@@ -1,29 +1,22 @@
 
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.EventSystems;
 
 public class TutorialCameraController : MonoBehaviour
 {
     [SerializeField] private Camera playerCamera;
 
     [Header("Camera Movement")]
-    [SerializeField] private float sensitivity = 0.03f;
-    [SerializeField] private float smoothness = 10f;
+    [SerializeField] private float sensitivity = 0.16f;
+    [SerializeField] private float smoothness = 22f;
     [SerializeField] private float maxHorizontalAngle = 60f;
-    [SerializeField] private float maxVerticalAngle = 70f;
+    [SerializeField] private float maxVerticalAngle = 84f;
+    [SerializeField] private float maxUpAngle = 35f;
+    [SerializeField] private GameObject skillShopPanel;
 
-    private float baseYaw;
-    private float baseCameraYaw;
-    private float yawOffset;
-    private float pitch;
-    private float smoothYaw;
-    private float smoothPitch;
+    private readonly BoardCameraLook look = new BoardCameraLook();
 
     private void Start()
     {
-        baseYaw = transform.eulerAngles.y;
-
         if (playerCamera != null)
         {
             playerCamera.enabled = true;
@@ -34,61 +27,32 @@ public class TutorialCameraController : MonoBehaviour
             if (listener != null)
                 listener.enabled = true;
 
-            baseCameraYaw = playerCamera.transform.localEulerAngles.y;
+            look.Initialize(playerCamera.transform);
         }
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        if (playerCamera == null || Mouse.current == null)
+        if (playerCamera == null)
             return;
 
-        if (EventSystem.current != null &&
-            EventSystem.current.IsPointerOverGameObject())
+        if (skillShopPanel != null && skillShopPanel.activeInHierarchy)
+        {
+            look.Stop();
             return;
+        }
 
-        Vector2 delta = Mouse.current.delta.ReadValue();
-
-        yawOffset += delta.x * sensitivity;
-        yawOffset = Mathf.Clamp(
-            yawOffset,
-            -maxHorizontalAngle,
-            maxHorizontalAngle
+        look.Update(
+            playerCamera, sensitivity, smoothness,
+            maxHorizontalAngle, maxUpAngle, maxVerticalAngle
         );
+    }
 
-        pitch -= delta.y * sensitivity;
-        pitch = Mathf.Clamp(
-            pitch,
-            -maxVerticalAngle,
-            maxVerticalAngle
-        );
-
-        float smoothing =
-            1f - Mathf.Exp(-smoothness * Time.deltaTime);
-
-        smoothYaw = Mathf.LerpAngle(
-            smoothYaw,
-            baseYaw + yawOffset,
-            smoothing
-        );
-
-        smoothPitch = Mathf.Lerp(
-            smoothPitch,
-            pitch,
-            smoothing
-        );
-
-        transform.rotation =
-            Quaternion.Euler(0f, smoothYaw, 0f);
-
-        playerCamera.transform.localRotation =
-            Quaternion.Euler(
-                smoothPitch,
-                baseCameraYaw,
-                0f
-            );
+    private void OnDisable()
+    {
+        look.Stop();
     }
 }

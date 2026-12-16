@@ -10,14 +10,6 @@ public class FPSLimitSettings : MonoBehaviour
 
     private const string SaveKey = "FPSLimit";
 
-    private readonly int[] fpsValues =
-    {
-        30,
-        60,
-        120,
-        -1
-    };
-
     private void Start()
     {
         if (fpsLimitDropdown == null)
@@ -39,7 +31,7 @@ public class FPSLimitSettings : MonoBehaviour
         int savedIndex = PlayerPrefs.GetInt(SaveKey, 1);
 
         savedIndex = Mathf.Clamp(
-            savedIndex, 0, fpsValues.Length - 1
+            savedIndex, 0, fpsLimitDropdown.options.Count - 1
         );
 
         fpsLimitDropdown.SetValueWithoutNotify(savedIndex);
@@ -48,37 +40,17 @@ public class FPSLimitSettings : MonoBehaviour
         fpsLimitDropdown.onValueChanged.AddListener(
             ChangeFPSLimit
         );
-
-        ApplyFPSLimit(savedIndex);
     }
 
     public void ChangeFPSLimit(int index)
     {
-        if (index < 0 || index >= fpsValues.Length)
+        if (index < 0 || index >= fpsLimitDropdown.options.Count)
             return;
-
-        ApplyFPSLimit(index);
 
         PlayerPrefs.SetInt(SaveKey, index);
         PlayerPrefs.Save();
-    }
 
-    private void ApplyFPSLimit(int index)
-    {
-        Application.targetFrameRate = fpsValues[index];
-
-        Debug.Log(
-            "[FPS Limit] Selected: " +
-            fpsLimitDropdown.options[index].text +
-            " | Target: " + Application.targetFrameRate
-        );
-
-        if (QualitySettings.vSyncCount > 0)
-        {
-            Debug.Log(
-                "[FPS Limit] VSync is enabled and overrides the FPS limit."
-            );
-        }
+        GraphicsSettingsManager.Instance.ApplyFPSLimit();
     }
 
     private void OnDestroy()

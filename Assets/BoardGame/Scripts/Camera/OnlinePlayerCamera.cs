@@ -9,24 +9,18 @@ public class OnlinePlayerCamera : MonoBehaviour
     [SerializeField] private Camera playerCamera;
 
     [Header("Look Settings")]
-    [SerializeField] private float mouseSensitivity = 0.03f;
-    [SerializeField] private float lookSmoothness = 10f;
+    [SerializeField] private float mouseSensitivity = 0.16f;
+    [SerializeField] private float lookSmoothness = 22f;
 
     [Header("Rotation Limits")]
-    [SerializeField] private float maxLookAngle = 70f;
+    [SerializeField] private float maxLookAngle = 84f;
+    [SerializeField] private float maxUpAngle = 35f;
     [SerializeField] private float maxHorizontalAngle = 60f;
 
     [Header("UI")]
     [SerializeField] private GameObject skillShopPanel;
 
-    private float targetPitch;
-    private float targetYaw;
-
-    private float smoothPitch;
-    private float smoothYaw;
-
-    private float cameraBaseYaw;
-    private float playerBaseYaw;
+    private readonly BoardCameraLook look = new BoardCameraLook();
 
     private bool isLocalPlayerCamera = false;
     private bool setupComplete = false;
@@ -34,13 +28,8 @@ public class OnlinePlayerCamera : MonoBehaviour
 
     private void Start()
     {
-        playerBaseYaw = transform.eulerAngles.y;
-
         if (playerCamera != null)
         {
-            cameraBaseYaw =
-                playerCamera.transform.localEulerAngles.y;
-
             playerCamera.enabled = false;
 
             AudioListener listener =
@@ -49,12 +38,9 @@ public class OnlinePlayerCamera : MonoBehaviour
             if (listener != null)
                 listener.enabled = false;
         }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         if (!setupComplete)
         {
@@ -65,123 +51,19 @@ public class OnlinePlayerCamera : MonoBehaviour
         if (!isLocalPlayerCamera || playerCamera == null)
             return;
 
-        if (BoardGameManager.Instance == null)
-            return;
-
-        if (!BoardGameManager.Instance.TargetSelected.Value)
-            return;
-
-        if (skillShopPanel != null &&
-            skillShopPanel.activeInHierarchy)
+        BoardGameManager game = BoardGameManager.Instance;
+        if (game == null || !game.TargetSelected.Value ||
+            externalCameraLock ||
+            (skillShopPanel != null && skillShopPanel.activeInHierarchy))
         {
+            look.Stop();
             return;
         }
 
-        if (externalCameraLock)
-            return;
-
-        if (Mouse.current == null)
-            return;
-
-        if (EventSystem.current != null &&
-            EventSystem.current.IsPointerOverGameObject())
-        {
-            return;
-        }
-
-        Vector2 mouseDelta =
-            Mouse.current.delta.ReadValue();
-
-        // Mouse Sensitivity.
-
-        float currentSensitivity =
-            mouseSensitivity *
-            MouseSensitivitySettings.SensitivityMultiplier;
-
-        // Invert Mouse X.
-
-        float horizontalDirection =
-            InvertMouseXSettings.Direction;
-
-        // Invert Mouse Y.
-
-        float verticalDirection =
-            InvertMouseYSettings.Direction;
-
-        // Horizontal movement.
-
-        float yawOffset =
-            Mathf.DeltaAngle(playerBaseYaw, targetYaw);
-
-        yawOffset +=
-            mouseDelta.x *
-            currentSensitivity *
-            horizontalDirection;
-
-        yawOffset = Mathf.Clamp(
-            yawOffset,
-            -maxHorizontalAngle,
-            maxHorizontalAngle
+        look.Update(
+            playerCamera, mouseSensitivity, lookSmoothness,
+            maxHorizontalAngle, maxUpAngle, maxLookAngle
         );
-
-        targetYaw = playerBaseYaw + yawOffset;
-
-        // Vertical movement.
-
-        targetPitch -=
-            mouseDelta.y *
-            currentSensitivity *
-            verticalDirection;
-
-        targetPitch = Mathf.Clamp(
-            targetPitch,
-            -maxLookAngle,
-            maxLookAngle
-        );
-
-        // Camera Smoothing Settings.
-
-        if (CameraSmoothingSettings.IsEnabled)
-        {
-            float smoothing =
-                1f - Mathf.Exp(
-                    -lookSmoothness * Time.deltaTime
-                );
-
-            smoothYaw = Mathf.LerpAngle(
-                smoothYaw,
-                targetYaw,
-                smoothing
-            );
-
-            smoothPitch = Mathf.LerpAngle(
-                smoothPitch,
-                targetPitch,
-                smoothing
-            );
-        }
-        else
-        {
-            // Immediate camera movement.
-
-            smoothYaw = targetYaw;
-            smoothPitch = targetPitch;
-        }
-
-        // Apply camera rotation.
-
-        transform.rotation = Quaternion.Euler(
-            0f,
-            smoothYaw,
-            0f
-        );
-
-        playerCamera.transform.localRotation =
-            Quaternion.Euler(
-                smoothPitch,
-                cameraBaseYaw,
-                0f
-            );
     }
 
     private void TrySetupCamera()
@@ -223,24 +105,7 @@ public class OnlinePlayerCamera : MonoBehaviour
         if (!isLocalPlayerCamera || playerCamera == null)
             return;
 
-        playerBaseYaw = transform.eulerAngles.y;
-
-        targetYaw = playerBaseYaw;
-        smoothYaw = targetYaw;
-
-        float cameraX =
-            playerCamera.transform.localEulerAngles.x;
-
-        if (cameraX > 180f)
-            cameraX -= 360f;
-
-        targetPitch = Mathf.Clamp(
-            cameraX,
-            -maxLookAngle,
-            maxLookAngle
-        );
-
-        smoothPitch = targetPitch;
+        look.Initialize(playerCamera.transform);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -254,30 +119,122 @@ public class OnlinePlayerCamera : MonoBehaviour
     public void SetCameraLocked(bool locked)
     {
         externalCameraLock = locked;
+        if (locked)
+            look.Stop();
     }
 
     public void ResetCameraView()
     {
-        targetYaw = playerBaseYaw;
-        smoothYaw = playerBaseYaw;
+        if (isLocalPlayerCamera && playerCamera != null)
+            look.ResetView(playerCamera.transform);
+    }
 
-        targetPitch = 0f;
-        smoothPitch = 0f;
+    private void OnDisable()
+    {
+        look.Stop();
+    }
+}
 
-        transform.rotation = Quaternion.Euler(
-            0f,
-            playerBaseYaw,
-            0f
-        );
+internal sealed class BoardCameraLook
+{
+    private float baseYaw;
+    private float basePitch;
+    private float targetYaw;
+    private float targetPitch;
+    private float smoothYaw;
+    private float smoothPitch;
+    private bool isLooking;
 
-        if (playerCamera != null)
+    public void Initialize(Transform cameraTransform)
+    {
+        Vector3 angles = cameraTransform.localEulerAngles;
+        baseYaw = angles.y;
+        basePitch = Mathf.DeltaAngle(0f, angles.x);
+        ResetView(cameraTransform);
+    }
+
+    public void ResetView(Transform cameraTransform)
+    {
+        targetYaw = smoothYaw = 0f;
+        targetPitch = smoothPitch = basePitch;
+        ApplyRotation(cameraTransform);
+    }
+
+    public void Update(
+        Camera camera, float sensitivity, float smoothness,
+        float maxYaw, float maxUp, float maxDown)
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse == null)
         {
-            playerCamera.transform.localRotation =
-                Quaternion.Euler(
-                    0f,
-                    cameraBaseYaw,
-                    0f
-                );
+            Stop();
+            return;
         }
+
+        if (isLooking && (!mouse.rightButton.isPressed ||
+            Cursor.lockState != CursorLockMode.Locked))
+        {
+            ReleaseCursor();
+        }
+
+        // Keep the pointer free for cards and UI between look gestures.
+        if (!isLooking && mouse.rightButton.wasPressedThisFrame &&
+            camera.pixelRect.Contains(mouse.position.ReadValue()) &&
+            (EventSystem.current == null ||
+             !EventSystem.current.IsPointerOverGameObject()))
+        {
+            isLooking = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            return;
+        }
+
+        if (isLooking)
+        {
+            Vector2 delta = mouse.delta.ReadValue();
+            float speed = sensitivity * MouseSensitivitySettings.SensitivityMultiplier;
+            targetYaw = Mathf.Clamp(
+                targetYaw + delta.x * speed * InvertMouseXSettings.Direction,
+                -maxYaw, maxYaw
+            );
+            targetPitch = Mathf.Clamp(
+                targetPitch - delta.y * speed * InvertMouseYSettings.Direction,
+                -maxUp, maxDown
+            );
+        }
+
+        float blend = CameraSmoothingSettings.IsEnabled
+            ? 1f - Mathf.Exp(-smoothness *
+                CameraSmoothingStrengthSettings.SmoothnessMultiplier *
+                Time.unscaledDeltaTime)
+            : 1f;
+
+        smoothYaw = Mathf.Lerp(smoothYaw, targetYaw, blend);
+        smoothPitch = Mathf.Lerp(smoothPitch, targetPitch, blend);
+        ApplyRotation(camera.transform);
+    }
+
+    public void Stop()
+    {
+        ReleaseCursor();
+        targetYaw = smoothYaw;
+        targetPitch = smoothPitch;
+    }
+
+    private void ReleaseCursor()
+    {
+        if (!isLooking)
+            return;
+
+        isLooking = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void ApplyRotation(Transform cameraTransform)
+    {
+        cameraTransform.localRotation = Quaternion.Euler(
+            smoothPitch, baseYaw + smoothYaw, 0f
+        );
     }
 }

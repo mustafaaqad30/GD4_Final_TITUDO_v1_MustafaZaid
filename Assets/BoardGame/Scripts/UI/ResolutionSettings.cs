@@ -24,12 +24,6 @@ public class ResolutionSettings : MonoBehaviour
             return;
         }
 
-        resolutionDropdown.onValueChanged.RemoveListener(
-            ChangeResolution
-        );
-
-        availableResolutions.Clear();
-
         List<string> options = new List<string>();
 
         foreach (Resolution resolution in Screen.resolutions)
@@ -50,55 +44,26 @@ public class ResolutionSettings : MonoBehaviour
             );
         }
 
-        // Fallback for environments with no reported resolutions.
-        if (availableResolutions.Count == 0)
-        {
-            availableResolutions.Add(Screen.currentResolution);
+        Resolution selected = GraphicsSettingsManager.GetDisplayResolution();
+        int selectedIndex = availableResolutions.FindIndex(
+            r => r.width == selected.width && r.height == selected.height
+        );
 
-            options.Add(
-                Screen.currentResolution.width + " x " +
-                Screen.currentResolution.height
-            );
+        if (selectedIndex < 0)
+        {
+            selectedIndex = availableResolutions.Count;
+            availableResolutions.Add(selected);
+            options.Add(selected.width + " x " + selected.height);
         }
 
         resolutionDropdown.ClearOptions();
         resolutionDropdown.AddOptions(options);
-
-        int savedWidth = PlayerPrefs.GetInt(
-            WidthKey, Screen.width
-        );
-
-        int savedHeight = PlayerPrefs.GetInt(
-            HeightKey, Screen.height
-        );
-
-        int selectedIndex = 0;
-
-        for (int i = 0; i < availableResolutions.Count; i++)
-        {
-            Resolution resolution = availableResolutions[i];
-
-            if (resolution.width == savedWidth &&
-                resolution.height == savedHeight)
-            {
-                selectedIndex = i;
-                break;
-            }
-        }
-
         resolutionDropdown.SetValueWithoutNotify(selectedIndex);
         resolutionDropdown.RefreshShownValue();
 
         resolutionDropdown.onValueChanged.AddListener(
             ChangeResolution
         );
-
-        // Apply only a previously saved resolution.
-        if (PlayerPrefs.HasKey(WidthKey) &&
-            PlayerPrefs.HasKey(HeightKey))
-        {
-            ApplyResolution(selectedIndex);
-        }
     }
 
     public void ChangeResolution(int index)
@@ -112,25 +77,7 @@ public class ResolutionSettings : MonoBehaviour
         PlayerPrefs.SetInt(HeightKey, resolution.height);
         PlayerPrefs.Save();
 
-        ApplyResolution(index);
-    }
-
-    private void ApplyResolution(int index)
-    {
-        Resolution resolution = availableResolutions[index];
-
-        // Preserve the display mode selected by the player.
-        Screen.SetResolution(
-            resolution.width,
-            resolution.height,
-            Screen.fullScreenMode
-        );
-
-        Debug.Log(
-            "[Resolution Settings] Selected: " +
-            resolution.width + "x" + resolution.height +
-            " | Current: " + Screen.width + "x" + Screen.height
-        );
+        GraphicsSettingsManager.Instance.ApplyDisplaySettings();
     }
 
     private void OnDestroy()

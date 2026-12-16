@@ -17,8 +17,6 @@ public class GraphicsSettingsManager : MonoBehaviour
     private ColorAdjustments colorAdjustments;
     private VolumeProfile runtimeProfile;
 
-    private int lastQualityLevel;
-
     private readonly int[] fpsValues =
     {
         30, 60, 120, -1
@@ -72,8 +70,6 @@ public class GraphicsSettingsManager : MonoBehaviour
     {
         ApplyGraphicsQuality();
         ApplyDisplaySettings();
-        ApplyVSync();
-        ApplyFPSLimit();
         ApplyBrightness();
     }
 
@@ -92,11 +88,7 @@ public class GraphicsSettingsManager : MonoBehaviour
 
         QualitySettings.SetQualityLevel(quality, true);
 
-        lastQualityLevel =
-            QualitySettings.GetQualityLevel();
-
         ApplyVSync();
-        ApplyFPSLimit();
     }
 
     public void ApplyDisplaySettings()
@@ -123,37 +115,27 @@ public class GraphicsSettingsManager : MonoBehaviour
                 break;
         }
 
-        int width = PlayerPrefs.GetInt(
-            "ResolutionWidth", Screen.width
+        Resolution resolution = GetDisplayResolution();
+        Screen.SetResolution(
+            resolution.width,
+            resolution.height,
+            displayMode
         );
+    }
 
-        int height = PlayerPrefs.GetInt(
-            "ResolutionHeight", Screen.height
-        );
-
-        bool supported = false;
+    public static Resolution GetDisplayResolution()
+    {
+        Resolution current = Screen.currentResolution;
+        int width = PlayerPrefs.GetInt("ResolutionWidth", current.width);
+        int height = PlayerPrefs.GetInt("ResolutionHeight", current.height);
 
         foreach (Resolution resolution in Screen.resolutions)
         {
-            if (resolution.width == width &&
-                resolution.height == height)
-            {
-                supported = true;
-                break;
-            }
+            if (resolution.width == width && resolution.height == height)
+                return resolution;
         }
 
-        if (!supported)
-        {
-            width = Screen.currentResolution.width;
-            height = Screen.currentResolution.height;
-        }
-
-        Screen.SetResolution(
-            width,
-            height,
-            displayMode
-        );
+        return current;
     }
 
     public void ApplyVSync()
@@ -163,6 +145,8 @@ public class GraphicsSettingsManager : MonoBehaviour
             0,
             1
         );
+
+        ApplyFPSLimit();
     }
 
     public void ApplyFPSLimit()
@@ -173,7 +157,8 @@ public class GraphicsSettingsManager : MonoBehaviour
             fpsValues.Length - 1
         );
 
-        Application.targetFrameRate = fpsValues[index];
+        Application.targetFrameRate =
+            QualitySettings.vSyncCount > 0 ? -1 : fpsValues[index];
     }
 
     public void ApplyBrightness()
@@ -193,17 +178,6 @@ public class GraphicsSettingsManager : MonoBehaviour
 
     private void LateUpdate()
     {
-        int currentQuality =
-            QualitySettings.GetQualityLevel();
-
-        if (currentQuality != lastQualityLevel)
-        {
-            lastQualityLevel = currentQuality;
-
-            ApplyVSync();
-            ApplyFPSLimit();
-        }
-
         ApplyBrightness();
     }
 
@@ -212,7 +186,6 @@ public class GraphicsSettingsManager : MonoBehaviour
         LoadSceneMode mode)
     {
         ApplyVSync();
-        ApplyFPSLimit();
         ApplyBrightness();
 
         Debug.Log(

@@ -864,9 +864,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OnlinePlayerCamera
   playerCamera: {fileID: 330585545}
-  mouseSensitivity: 0.3
-  lookSmoothness: 10
-  maxLookAngle: 80
+  mouseSensitivity: 0.16
+  lookSmoothness: 22
+  maxLookAngle: 84
+  maxUpAngle: 35
   maxHorizontalAngle: 60
   skillShopPanel: {fileID: 737216493}
 --- !u!136 &226762113
@@ -1290,7 +1291,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 76
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -1316,13 +1317,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.23644951, y: 0.6789628, z: -0.24712224, w: -0.6496397}
-  m_LocalPosition: {x: -1.67, y: 0.21787259, z: -0.36}
+  m_LocalRotation: {x: 0.15906442, y: -0.68898368, z: 0.15906442, w: 0.68898368}
+  m_LocalPosition: {x: -0.92, y: 1, z: 1.2}
   m_LocalScale: {x: 2.3024495, y: 2.3024497, z: 2.3024495}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 226762111}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 26, y: -90, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1636,7 +1637,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 76
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -1714,13 +1715,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 357007698}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.23644951, y: 0.6789628, z: -0.24712224, w: -0.6496397}
-  m_LocalPosition: {x: -0.055632465, y: 0.21787259, z: -0.28527665}
+  m_LocalRotation: {x: 0.15906442, y: -0.68898368, z: 0.15906442, w: 0.68898368}
+  m_LocalPosition: {x: -0.12, y: 1, z: 0.1}
   m_LocalScale: {x: 2.3024495, y: 2.3024497, z: 2.3024495}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1105801845}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 26, y: -90, z: 0}
 --- !u!1 &361037169
 GameObject:
   m_ObjectHideFlags: 0
@@ -6835,11 +6836,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OnlinePlayerCamera
   playerCamera: {fileID: 357007699}
-  mouseSensitivity: 0.3
-  lookSmoothness: 10
-  maxLookAngle: 80
+  mouseSensitivity: 0.16
+  lookSmoothness: 22
+  maxLookAngle: 84
+  maxUpAngle: 35
   maxHorizontalAngle: 60
-  skillShopPanel: {fileID: 0}
+  skillShopPanel: {fileID: 737216493}
 --- !u!136 &1105801847
 CapsuleCollider:
   m_ObjectHideFlags: 0

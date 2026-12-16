@@ -16,28 +16,19 @@ public class VSyncSettings : MonoBehaviour
             return;
         }
 
-        bool savedValue = PlayerPrefs.GetInt(SaveKey, 0) == 1;
+        bool savedValue = QualitySettings.vSyncCount > 0;
 
         vSyncToggle.SetIsOnWithoutNotify(savedValue);
 
         vSyncToggle.onValueChanged.AddListener(ChangeVSync);
-
-        ApplyVSync(savedValue);
     }
 
     public void ChangeVSync(bool value)
     {
-        ApplyVSync(value);
-
         PlayerPrefs.SetInt(SaveKey, value ? 1 : 0);
         PlayerPrefs.Save();
-    }
 
-    private void ApplyVSync(bool value)
-    {
-        QualitySettings.vSyncCount = value ? 1 : 0;
-
-        Debug.Log("[VSync] " + (value ? "On" : "Off"));
+        GraphicsSettingsManager.Instance.ApplyVSync();
     }
 
     private void OnDestroy()

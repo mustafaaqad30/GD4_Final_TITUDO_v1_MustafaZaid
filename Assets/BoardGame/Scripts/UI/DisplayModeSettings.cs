@@ -42,9 +42,6 @@ public class DisplayModeSettings : MonoBehaviour
         displayModeDropdown.onValueChanged.AddListener(
             ChangeDisplayMode
         );
-
-        // Apply the saved display mode.
-        ApplyDisplayMode(savedMode);
     }
 
     public void ChangeDisplayMode(int mode)
@@ -52,44 +49,10 @@ public class DisplayModeSettings : MonoBehaviour
         if (mode < 0 || mode > 2)
             return;
 
-        ApplyDisplayMode(mode);
-
-        // Save the player's selection.
         PlayerPrefs.SetInt(SaveKey, mode);
         PlayerPrefs.Save();
-    }
 
-    private void ApplyDisplayMode(int mode)
-    {
-        FullScreenMode selectedMode;
-
-        switch (mode)
-        {
-            case 0:
-                selectedMode = FullScreenMode.ExclusiveFullScreen;
-                break;
-
-            case 1:
-                selectedMode = FullScreenMode.FullScreenWindow;
-                break;
-
-            case 2:
-                selectedMode = FullScreenMode.Windowed;
-                break;
-
-            default:
-                return;
-        }
-
-        // Request the selected display mode.
-        Screen.fullScreenMode = selectedMode;
-
-        Debug.Log(
-            "[Display Settings] Selected: " +
-            displayModeDropdown.options[mode].text +
-            " | Requested: " + selectedMode +
-            " | Current: " + Screen.fullScreenMode
-        );
+        GraphicsSettingsManager.Instance.ApplyDisplaySettings();
     }
 
     private void OnDestroy()

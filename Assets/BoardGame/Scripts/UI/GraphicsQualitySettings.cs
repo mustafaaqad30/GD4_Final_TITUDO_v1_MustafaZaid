@@ -41,8 +41,6 @@ public class GraphicsQualitySettings : MonoBehaviour
         graphicsQualityDropdown.onValueChanged.AddListener(
             ChangeGraphicsQuality
         );
-
-        ApplyQuality(savedQuality);
     }
 
     public void ChangeGraphicsQuality(int qualityIndex)
@@ -51,24 +49,10 @@ public class GraphicsQualitySettings : MonoBehaviour
             qualityIndex >= QualitySettings.names.Length)
             return;
 
-        ApplyQuality(qualityIndex);
-
         PlayerPrefs.SetInt(SaveKey, qualityIndex);
         PlayerPrefs.Save();
-    }
 
-    private void ApplyQuality(int qualityIndex)
-    {
-        QualitySettings.SetQualityLevel(qualityIndex, true);
-
-        Debug.Log(
-            "[Graphics Quality] Selected: " +
-            QualitySettings.names[qualityIndex] +
-            " | Current: " +
-            QualitySettings.names[
-                QualitySettings.GetQualityLevel()
-            ]
-        );
+        GraphicsSettingsManager.Instance.ApplyGraphicsQuality();
     }
 
     private void OnDestroy()

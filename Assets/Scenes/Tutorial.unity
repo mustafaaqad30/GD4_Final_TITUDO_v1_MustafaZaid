@@ -1517,10 +1517,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialCameraController
   playerCamera: {fileID: 330585545}
-  sensitivity: 0.03
-  smoothness: 10
+  sensitivity: 0.16
+  smoothness: 22
   maxHorizontalAngle: 60
-  maxVerticalAngle: 70
+  maxVerticalAngle: 84
+  maxUpAngle: 35
+  skillShopPanel: {fileID: 737216493}
 --- !u!1 &274303673
 GameObject:
   m_ObjectHideFlags: 0
@@ -1900,7 +1902,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 76
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -1926,13 +1928,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.23644951, y: 0.6789628, z: -0.24712224, w: -0.6496397}
-  m_LocalPosition: {x: -1.67, y: 0.21787259, z: -0.36}
+  m_LocalRotation: {x: 0.15906442, y: -0.68898368, z: 0.15906442, w: 0.68898368}
+  m_LocalPosition: {x: -0.3, y: -0.3, z: 0.53}
   m_LocalScale: {x: 2.3024495, y: 2.3024497, z: 2.3024495}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 226762111}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 26, y: -90, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2383,7 +2385,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 76
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -2461,13 +2463,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 357007698}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.23644951, y: 0.6789628, z: -0.24712224, w: -0.6496397}
-  m_LocalPosition: {x: -0.055632465, y: 0.21787259, z: -0.28527665}
+  m_LocalRotation: {x: 0.15906442, y: -0.68898368, z: 0.15906442, w: 0.68898368}
+  m_LocalPosition: {x: -0.12, y: -0.18, z: 0.45}
   m_LocalScale: {x: 2.3024495, y: 2.3024497, z: 2.3024495}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1105801845}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 26, y: -90, z: 0}
 --- !u!1 &361037169
 GameObject:
   m_ObjectHideFlags: 0
@@ -4299,6 +4301,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4364037014730576667, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
       insertIndex: -1
       addedObject: {fileID: 525730614}
+    - targetCorrespondingSourceObject: {fileID: 4364037014730576667, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 525730618}
   m_SourcePrefab: {fileID: 100100000, guid: 1e711b78d0f4ea7448898b10f2eb4ea3, type: 3}
 --- !u!1 &525730613 stripped
 GameObject:
@@ -4318,6 +4323,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialTableClick
   tutorial: {fileID: 491588299}
+  tableCollider: {fileID: 525730618}
+--- !u!64 &525730618
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 525730613}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -2228417370725966487, guid: 3fe89c255d320934a92c73f876c5fec3, type: 3}
 --- !u!1 &625133079
 GameObject:
   m_ObjectHideFlags: 0
@@ -7192,7 +7220,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1027690640}
   m_Enabled: 1
-  m_Alpha: 0
+  m_Alpha: 1
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
@@ -10650,7 +10678,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1546513617}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 902b8a9f8cd6c5c4d8747f51314ad35b, type: 3}
   m_Name: 
@@ -10667,12 +10695,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1546513617}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d61aeacb921df664ea7b58c377ffa728, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialTableClick
   tutorial: {fileID: 491588299}
+  tableCollider: {fileID: 0}
 --- !u!1 &1550360847
 GameObject:
   m_ObjectHideFlags: 0
