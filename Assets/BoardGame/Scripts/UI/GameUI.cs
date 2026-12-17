@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -12,6 +11,18 @@ public class GameUI : MonoBehaviour
     [SerializeField] private TMP_Text player2TotalText;
     [SerializeField] private TMP_Text turnText;
 
+    [Header("Round Progress")]
+    [SerializeField] private Image[] roundIndicators = new Image[8];
+    [SerializeField] private Color reachedRoundColor = new Color32(0, 137, 156, 255);
+    [SerializeField] private Color pendingRoundColor = new Color32(53, 54, 83, 255);
+
+    [Header("Your Turn Indicator")]
+    [SerializeField] private GameObject yourTurnPanel;
+
+    [Header("Player Names")]
+    [SerializeField] private TMP_Text player1NameText;
+    [SerializeField] private TMP_Text player2NameText;
+
     [Header("Score Text")]
     [SerializeField] private TMP_Text player1ScoreText;
     [SerializeField] private TMP_Text player2ScoreText;
@@ -22,6 +33,7 @@ public class GameUI : MonoBehaviour
     [Header("Target Selection")]
     [SerializeField] private TMP_InputField targetInput;
     [SerializeField] private Button confirmTargetButton;
+    [SerializeField] private GameObject targetSelectionBackground;
 
     [Header("Panel")]
     [SerializeField] private CanvasGroup gamePanelCanvasGroup;
@@ -30,10 +42,14 @@ public class GameUI : MonoBehaviour
     [SerializeField] private Button headsButton;
     [SerializeField] private Button tailsButton;
     [SerializeField] private TMP_Text coinFlipStatusText;
+    [SerializeField] private TMP_Text coinFaceText;
+    [SerializeField] private GameObject coinPanel;
 
     [SerializeField]
     private float coinResultDisplaySeconds = 3f;
 
+    private int shownCoinResult = -1;
+    private float coinResultEndsAt;
     private int lastSelectionRound = -1;
     private bool targetSubmittedLocally;
 
@@ -64,6 +80,9 @@ public class GameUI : MonoBehaviour
             return;
         }
 
+        if (gameManager != BoardGameManager.Instance)
+            shownCoinResult = -1;
+
         gameManager = BoardGameManager.Instance;
 
         if (!gameManager.GameStarted.Value)
@@ -75,10 +94,12 @@ public class GameUI : MonoBehaviour
         ShowGamePanel();
 
         UpdateGameTexts();
-        UpdatePersistentCoinStatus();
+        UpdateCoinFace();
         UpdateScores();
         UpdateMana();
         UpdateTargetSelection();
+        UpdateRoundProgress();
+        UpdateYourTurnIndicator();
     }
 
     // =====================================
@@ -109,7 +130,7 @@ public class GameUI : MonoBehaviour
         if (roundText != null)
         {
             roundText.text =
-                $"Round: {gameManager.CurrentRound.Value} / 8";
+                gameManager.CurrentRound.Value.ToString();
         }
 
         int localPlayer = gameManager.GetLocalPlayerNumber();
@@ -122,7 +143,7 @@ public class GameUI : MonoBehaviour
                     : gameManager.Player1VisibleTotal.Value;
 
             player1TotalText.text =
-                $"{GetPlayerName(0)} Total: {displayedP1Total}";
+                displayedP1Total.ToString();
         }
 
         if (player2TotalText != null)
@@ -133,14 +154,14 @@ public class GameUI : MonoBehaviour
                     : gameManager.Player2VisibleTotal.Value;
 
             player2TotalText.text =
-                $"{GetPlayerName(1)} Total: {displayedP2Total}";
+                displayedP2Total.ToString();
         }
 
         if (targetText != null)
         {
             targetText.text = gameManager.TargetSelected.Value
-                ? $"Target: {gameManager.TargetNumber.Value}"
-                : "Target: ?";
+                ? gameManager.TargetNumber.Value.ToString()
+                : "?";
         }
     }
 
@@ -150,39 +171,53 @@ public class GameUI : MonoBehaviour
 
     private void UpdateScores()
     {
-        string player1Name = GetPlayerName(0);
-        string player2Name = GetPlayerName(1);
+        if (player1NameText != null)
+            player1NameText.text = GetPlayerName(0);
+
+        if (player2NameText != null)
+            player2NameText.text = GetPlayerName(1);
 
         if (player1ScoreText != null)
         {
             player1ScoreText.text =
-                $"{player1Name} - Score: {gameManager.Player1Score.Value}";
+                gameManager.Player1Score.Value.ToString();
         }
 
         if (player2ScoreText != null)
         {
             player2ScoreText.text =
-                $"{player2Name} - Score: {gameManager.Player2Score.Value}";
+                gameManager.Player2Score.Value.ToString();
         }
     }
 
     // =====================================
-    // COIN RESULT: VISIBLE THROUGHOUT THE MATCH
+    // COIN FLIP DISPLAY
     // =====================================
 
-    private void UpdatePersistentCoinStatus()
+    private void UpdateCoinFace()
     {
-        if (coinFlipStatusText == null ||
-            !gameManager.TargetSelected.Value ||
-            gameManager.CoinResult.Value == -1)
-            return;
+        int result = gameManager.CoinResult.Value;
 
-        string side = gameManager.CoinResult.Value == 0
-            ? "Heads" : "Tails";
+        if (result != shownCoinResult)
+        {
+            shownCoinResult = result;
+            coinResultEndsAt = Time.unscaledTime + coinResultDisplaySeconds;
+        }
 
-        coinFlipStatusText.text =
-            $"Coin: {side} | {GetPlayerName(gameManager.TargetChooser.Value)} won" +
-            $" | Target: {gameManager.TargetNumber.Value}";
+        bool showingResult = result >= 0 && Time.unscaledTime < coinResultEndsAt;
+        bool choosingSide = result < 0 && !gameManager.TargetSelected.Value &&
+            !gameManager.RoundEnded.Value && !gameManager.GameFinished.Value;
+
+        if (coinPanel != null && coinPanel.activeSelf != (choosingSide || showingResult))
+            coinPanel.SetActive(choosingSide || showingResult);
+
+        if (coinFaceText != null)
+            coinFaceText.text = result == 0 ? "H" : result == 1 ? "T" : "?";
+
+        if (coinFlipStatusText != null && result >= 0)
+            coinFlipStatusText.text = showingResult
+                ? $"Coin: {(result == 0 ? "Heads" : "Tails")} | {GetPlayerName(gameManager.TargetChooser.Value)} won"
+                : "";
     }
 
     // =====================================
@@ -376,7 +411,7 @@ public class GameUI : MonoBehaviour
             return;
         }
 
-        // NORMAL TURN. Coin status is updated separately every frame.
+        // NORMAL TURN
         HideTargetControls();
         ShowCoinControls(false);
 
@@ -385,6 +420,12 @@ public class GameUI : MonoBehaviour
 
         if (turnText == null)
             return;
+
+        if (yourTurnPanel != null)
+        {
+            turnText.text = "";
+            return;
+        }
 
         if (currentTurn == 0 || currentTurn == 1)
         {
@@ -405,6 +446,9 @@ public class GameUI : MonoBehaviour
 
     private void ShowTargetControls()
     {
+        if (targetSelectionBackground != null)
+            targetSelectionBackground.SetActive(true);
+
         if (targetInput != null &&
             !targetInput.gameObject.activeSelf)
         {
@@ -420,6 +464,9 @@ public class GameUI : MonoBehaviour
 
     private void HideTargetControls()
     {
+        if (targetSelectionBackground != null)
+            targetSelectionBackground.SetActive(false);
+
         if (targetInput != null)
         {
             targetInput.gameObject.SetActive(false);
@@ -528,8 +575,40 @@ public class GameUI : MonoBehaviour
     // PANEL
     // =====================================
 
+    private void UpdateRoundProgress()
+    {
+        int round = Mathf.Clamp(gameManager.CurrentRound.Value, 0, 8);
+        if (roundIndicators == null) return;
+        for (int i = 0; i < roundIndicators.Length; i++)
+        {
+            if (roundIndicators[i] != null)
+                roundIndicators[i].color = i < round
+                    ? reachedRoundColor : pendingRoundColor;
+        }
+    }
+
+    private void UpdateYourTurnIndicator()
+    {
+        if (yourTurnPanel == null) return;
+        int local = gameManager.GetLocalPlayerNumber();
+        bool show = gameManager.GameStarted.Value &&
+            gameManager.TargetSelected.Value &&
+            !gameManager.RoundEnded.Value &&
+            !gameManager.GameFinished.Value &&
+            (local == 0 || local == 1) &&
+            gameManager.CurrentTurn.Value == local;
+        if (yourTurnPanel.activeSelf != show)
+            yourTurnPanel.SetActive(show);
+    }
+
     private void HideGamePanel()
     {
+        if (yourTurnPanel != null)
+            yourTurnPanel.SetActive(false);
+        shownCoinResult = -1;
+        if (coinPanel != null)
+            coinPanel.SetActive(false);
+
         ShowCoinControls(false);
 
         if (gamePanelCanvasGroup == null)

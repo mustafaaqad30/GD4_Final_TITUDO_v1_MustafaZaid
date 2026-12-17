@@ -18,14 +18,23 @@ public class SFXVolumeSettings : MonoBehaviour
         sfxVolumeSlider.maxValue = 100;
         sfxVolumeSlider.wholeNumbers = true;
 
-        float savedVolume = Mathf.Clamp(
-            PlayerPrefs.GetFloat(SaveKey, 100f), 0f, 100f);
+        float savedVolume = GetSavedVolume();
 
         sfxVolumeSlider.SetValueWithoutNotify(savedVolume);
 
         ApplyVolume(savedVolume);
 
         sfxVolumeSlider.onValueChanged.AddListener(ChangeVolume);
+    }
+
+    internal void RestoreVolume()
+    {
+        ApplyVolume(GetSavedVolume());
+    }
+
+    private static float GetSavedVolume()
+    {
+        return Mathf.Clamp(PlayerPrefs.GetFloat(SaveKey, 100f), 0f, 100f);
     }
 
     public void ChangeVolume(float value)

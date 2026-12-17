@@ -1,51 +1,49 @@
 
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Audio;
 using TMPro;
 
 public class MasterVolumeSettings : MonoBehaviour
 {
-    [SerializeField] private AudioMixer audioMixer;
     [SerializeField] private Slider masterVolumeSlider;
     [SerializeField] private TMP_Text volumeValueText;
 
     private const string SaveKey = "MasterVolume";
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RestoreVolume()
+    {
+        AudioListener.volume = GetSavedVolume() / 100f;
+    }
+
     private void Start()
     {
-        masterVolumeSlider.minValue = 0;
-        masterVolumeSlider.maxValue = 100;
-        masterVolumeSlider.wholeNumbers = true;
-
-        float savedVolume = Mathf.Clamp(
-            PlayerPrefs.GetFloat(SaveKey, 100f), 0f, 100f);
-
-        masterVolumeSlider.SetValueWithoutNotify(savedVolume);
-
-        ApplyVolume(savedVolume);
+        float savedVolume = GetSavedVolume();
+        masterVolumeSlider.SetValueWithoutNotify(savedVolume / 100f);
+        UpdateVolumeText(savedVolume);
 
         masterVolumeSlider.onValueChanged.AddListener(ChangeVolume);
     }
 
     public void ChangeVolume(float value)
     {
-        ApplyVolume(value);
-
-        PlayerPrefs.SetFloat(SaveKey, value);
+        float normalizedVolume = Mathf.Clamp01(value);
+        AudioListener.volume = normalizedVolume;
+        float percentage = normalizedVolume * 100f;
+        UpdateVolumeText(percentage);
+        PlayerPrefs.SetFloat(SaveKey, percentage);
         PlayerPrefs.Save();
     }
 
-    private void ApplyVolume(float value)
+    private static float GetSavedVolume()
     {
-        float decibels = value <= 0f
-            ? -80f
-            : Mathf.Log10(value / 100f) * 20f;
+        return Mathf.Clamp(PlayerPrefs.GetFloat(SaveKey, 100f), 0f, 100f);
+    }
 
-        audioMixer.SetFloat("MasterVolume", decibels);
-
+    private void UpdateVolumeText(float percentage)
+    {
         if (volumeValueText != null)
-            volumeValueText.text = Mathf.RoundToInt(value) + "%";
+            volumeValueText.text = Mathf.RoundToInt(percentage) + "%";
     }
 
     private void OnDestroy()

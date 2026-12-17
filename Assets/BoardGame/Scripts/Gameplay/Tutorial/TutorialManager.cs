@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Unity.Services.Authentication;
 
 [RequireComponent(typeof(TutorialShopSystem))]
@@ -28,6 +29,23 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private TMP_Text instructionText;
     [SerializeField] private TMP_Text totalText;
     [SerializeField] private TMP_Text targetText;
+
+    [Header("Gameplay HUD")]
+    [SerializeField] private TMP_Text hudPlayerTotal;
+    [SerializeField] private TMP_Text hudComputerTotal;
+    [SerializeField] private TMP_Text hudPlayerScore;
+    [SerializeField] private TMP_Text hudComputerScore;
+    [SerializeField] private TMP_Text hudTarget;
+    [SerializeField] private TMP_Text hudRound;
+    [SerializeField] private TMP_Text hudMana;
+    [SerializeField] private Image[] hudRoundIndicators;
+    [SerializeField] private Color reachedRoundColor;
+    [SerializeField] private Color pendingRoundColor;
+    [SerializeField] private GameObject hudYourTurn;
+    [SerializeField] private GameObject hudCoin;
+    [SerializeField] private GameObject hudCoinChoices;
+    [SerializeField] private GameObject hudTargetSelection;
+    [SerializeField] private TMP_InputField hudTargetPreview;
 
     [Header("Settings")]
     [SerializeField] private float botDelay = 1.2f;
@@ -83,6 +101,8 @@ public class TutorialManager : MonoBehaviour
     private bool playerTurn;
     private bool botBusy;
     private bool roundEnded;
+    private int hudPlayerPoints;
+    private int hudComputerPoints;
     private bool secondChance;
     private bool blockBot;
     private bool shopWasOpen;
@@ -127,6 +147,7 @@ public class TutorialManager : MonoBehaviour
         shop.SkillPurchased += OnSkillPurchased;
 
         StartGuidedTutorial();
+        UpdateHud();
     }
 
     private void StartGuidedTutorial()
@@ -1040,6 +1061,8 @@ public class TutorialManager : MonoBehaviour
         shop.ForceClose();
 
         stage = Stage.RoundTwoComplete;
+        hudPlayerPoints = !playerWon.HasValue ? 5 : playerWon.Value ? 10 : 0;
+        hudComputerPoints = !playerWon.HasValue ? 5 : playerWon.Value ? 0 : 10;
 
         string result = !playerWon.HasValue
             ? "DRAW! +5 EACH"
@@ -1224,6 +1247,57 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        UpdateHud();
+    }
+
+    private void UpdateHud()
+    {
+        int round = stage == Stage.RoundTwo || roundEnded ||
+            (stage == Stage.DestroyerSelect && destroyerStartedInRoundTwo)
+            ? 2 : 1;
+
+        SetHudNumber(hudPlayerTotal, playerTotal);
+        SetHudNumber(hudComputerTotal, roundEnded ? botTotal : botVisible);
+        SetHudNumber(hudPlayerScore, hudPlayerPoints);
+        SetHudNumber(hudComputerScore, hudComputerPoints);
+        SetHudNumber(hudTarget, target);
+        SetHudNumber(hudRound, round);
+        SetHudNumber(hudMana, shop.IsOpen ? shop.GetRemainingMana() : playerMana);
+
+        if (hudRoundIndicators != null)
+        {
+            for (int i = 0; i < hudRoundIndicators.Length; i++)
+            {
+                if (hudRoundIndicators[i] != null)
+                    hudRoundIndicators[i].color = i < round
+                        ? reachedRoundColor : pendingRoundColor;
+            }
+        }
+
+        bool showTurn = stage == Stage.Draw || stage == Stage.Pass ||
+            stage == Stage.SkillUse || CanActInRoundTwo();
+        if (hudYourTurn != null && hudYourTurn.activeSelf != showTurn)
+            hudYourTurn.SetActive(showTurn);
+
+        bool showTargetLesson = stage == Stage.Target;
+        if (hudCoin != null && hudCoin.activeSelf != showTargetLesson)
+            hudCoin.SetActive(showTargetLesson);
+        if (hudCoinChoices != null && hudCoinChoices.activeSelf != showTargetLesson)
+            hudCoinChoices.SetActive(showTargetLesson);
+        if (hudTargetSelection != null && hudTargetSelection.activeSelf != showTargetLesson)
+            hudTargetSelection.SetActive(showTargetLesson);
+        if (showTargetLesson && hudTargetPreview != null)
+            hudTargetPreview.SetTextWithoutNotify(target.ToString());
+    }
+
+    private static void SetHudNumber(TMP_Text text, int value)
+    {
+        if (text != null)
+            text.SetText("{0}", value);
+    }
+
     private void OnDestroy()
     {
         if (shop != null)
@@ -1261,10 +1335,11 @@ public class TutorialManager : MonoBehaviour
         float width =
             Mathf.Min(420f, Screen.width - 20f);
 
+        float top = hudRound != null ? Screen.height * 0.36f : 10f;
         GUILayout.BeginArea(
             new Rect(
-                10f, 10f,
-                width, Screen.height - 20f),
+                10f, top,
+                width, Screen.height - top - 10f),
             GUI.skin.box);
 
         GUILayout.Label(
@@ -1275,19 +1350,16 @@ public class TutorialManager : MonoBehaviour
                 : "TITUDO | ROUND 1/2",
             titleStyle);
 
-        GUILayout.Label(
-            "TARGET: " + target,
-            titleStyle);
-
-        GUILayout.Label(
-            "YOUR TOTAL: " + playerTotal +
-            " | BOT VISIBLE: " + botVisible,
-            textStyle);
-
-        GUILayout.Label(
-            "YOUR MANA: " + playerMana +
-            " | BOT MANA: " + botMana,
-            textStyle);
+        if (hudRound == null)
+        {
+            GUILayout.Label("TARGET: " + target, titleStyle);
+            GUILayout.Label(
+                "YOUR TOTAL: " + playerTotal + " | BOT VISIBLE: " + botVisible,
+                textStyle);
+            GUILayout.Label(
+                "YOUR MANA: " + playerMana + " | BOT MANA: " + botMana,
+                textStyle);
+        }
 
         GUILayout.Space(12);
 

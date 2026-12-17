@@ -65,6 +65,8 @@ public class MicrophoneVolumeSettings : MonoBehaviour
 
         Debug.Log(
             "[Microphone Settings] Volume: " + value + "%");
+
+        MicrophoneTestSettings.Instance?.RefreshInputVolume();
     }
 
     private void UpdateVolumeText(float value)

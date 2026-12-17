@@ -146,6 +146,7 @@ public class MicrophoneDeviceSettings : MonoBehaviour
             Mathf.Max(0, selectedIndex));
 
         microphoneDeviceDropdown.RefreshShownValue();
+        FitCaption();
     }
 
     // =====================================
@@ -164,6 +165,7 @@ public class MicrophoneDeviceSettings : MonoBehaviour
         }
 
         changingDevice = true;
+        FitCaption();
 
         VivoxInputDevice selectedDevice = devices[index];
 
@@ -177,6 +179,9 @@ public class MicrophoneDeviceSettings : MonoBehaviour
             }
             else
             {
+                if (VivoxService.Instance.IsLoggedIn)
+                    await VivoxService.Instance.SetActiveInputDeviceAsync(selectedDevice);
+
                 PlayerPrefs.SetString(
                     GameVoiceChat.MicrophoneDeviceKey,
                     selectedDevice.DeviceID);
@@ -218,8 +223,31 @@ public class MicrophoneDeviceSettings : MonoBehaviour
         microphoneDeviceDropdown.SetValueWithoutNotify(0);
 
         microphoneDeviceDropdown.RefreshShownValue();
+        FitCaption();
 
         microphoneDeviceDropdown.interactable = false;
+    }
+
+    private void FitCaption()
+    {
+        TMP_Text caption = microphoneDeviceDropdown.captionText;
+        if (caption == null)
+            return;
+
+        string label = caption.text;
+        float width = caption.rectTransform.rect.width;
+        if (string.IsNullOrEmpty(label) || caption.GetPreferredValues(label).x <= width)
+            return;
+
+        int length = label.Length;
+        string shortened;
+        do
+        {
+            shortened = label.Substring(0, --length).TrimEnd() + "...";
+        }
+        while (length > 0 && caption.GetPreferredValues(shortened).x > width);
+
+        caption.text = shortened;
     }
 
     // =====================================

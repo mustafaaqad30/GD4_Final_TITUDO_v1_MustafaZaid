@@ -208,14 +208,7 @@ public class MicrophoneTestSettings : MonoBehaviour
 
             // Apply microphone volume.
 
-            int volume = Mathf.RoundToInt(
-                Mathf.Lerp(
-                    -50f,
-                    0f,
-                    GameVoiceChat.MicrophoneVolume / 100f));
-
-            VivoxService.Instance
-                .SetInputDeviceVolume(volume);
+            ApplyInputVolume();
 
             // Create a unique echo channel.
 
@@ -311,6 +304,19 @@ public class MicrophoneTestSettings : MonoBehaviour
 
             UpdateUI();
         }
+    }
+
+    internal void RefreshInputVolume()
+    {
+        if (testing)
+            ApplyInputVolume();
+    }
+
+    private static void ApplyInputVolume()
+    {
+        int volume = Mathf.RoundToInt(
+            Mathf.Lerp(-50f, 0f, GameVoiceChat.MicrophoneVolume / 100f));
+        VivoxService.Instance.SetInputDeviceVolume(volume);
     }
 
     // =====================================
@@ -436,9 +442,9 @@ public class MicrophoneTestSettings : MonoBehaviour
         if (testButtonText != null)
         {
             testButtonText.text =
-                testing ? "Stop Test" :
-                busy ? "Please Wait..." :
-                "Start Test";
+                testing ? "<nobr>Stop</nobr>" :
+                busy ? "<nobr>Wait</nobr>" :
+                "<nobr>Test</nobr>";
         }
 
         if (testMicrophoneButton != null)

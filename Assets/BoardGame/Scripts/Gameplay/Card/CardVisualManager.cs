@@ -24,52 +24,44 @@ public class CardVisualManager : MonoBehaviour
     private readonly List<GameObject> player2VisualCards =
         new List<GameObject>();
 
-    private bool startingCardsCreated = false;
+    private int visualRound = -1;
+    private int visualLocalPlayer = -1;
 
     private int previousP1Count = 0;
     private int previousP2Count = 0;
 
     private void Update()
     {
-        if (BoardGameManager.Instance == null)
-            return;
-
         BoardGameManager game = BoardGameManager.Instance;
-
-        if (!game.GameStarted.Value)
-            return;
-
-        // New round / waiting for target
-        if (!game.TargetSelected.Value)
+        if (game == null || !game.IsSpawned ||
+            !game.GameStarted.Value || !game.TargetSelected.Value)
         {
-            if (startingCardsCreated)
-                ClearAllCards();
-
-            startingCardsCreated = false;
-            previousP1Count = 0;
-            previousP2Count = 0;
-
+            ResetVisuals();
             return;
         }
 
         int localPlayer = game.GetLocalPlayerNumber();
-
-        if (localPlayer == -1)
-            return;
-
-        // Create starting cards
-        if (!startingCardsCreated)
+        if (localPlayer < 0)
         {
+            ResetVisuals();
+            return;
+        }
+
+        int round = game.CurrentRound.Value;
+        if (visualRound != round || visualLocalPlayer != localPlayer)
+        {
+            ResetVisuals();
+
             if (game.Player1CardCount.Value < 2 ||
                 game.Player2CardCount.Value < 2)
                 return;
 
-            CreateStartingCards(game);
+            CreateStartingCards(game, localPlayer);
 
             previousP1Count = game.Player1CardCount.Value;
             previousP2Count = game.Player2CardCount.Value;
-
-            startingCardsCreated = true;
+            visualRound = round;
+            visualLocalPlayer = localPlayer;
 
             Debug.Log(
                 "Starting cards created for Player " +
@@ -89,8 +81,7 @@ public class CardVisualManager : MonoBehaviour
             {
                 CreateCard(
                     0,
-                    game.Player1LastCard.Value,
-                    false
+                    game.Player1LastCard.Value
                 );
             }
 
@@ -107,8 +98,7 @@ public class CardVisualManager : MonoBehaviour
             {
                 CreateCard(
                     1,
-                    game.Player2LastCard.Value,
-                    false
+                    game.Player2LastCard.Value
                 );
             }
 
@@ -120,60 +110,26 @@ public class CardVisualManager : MonoBehaviour
     // STARTING CARDS
     // =========================
 
-    private void CreateStartingCards(BoardGameManager game)
+    private void CreateStartingCards(BoardGameManager game, int localPlayer)
     {
-        ClearAllCards();
+        CreateCard(0, localPlayer == 0 ? game.Player1Card1.Value : (int?)null);
+        CreateCard(0, game.Player1Card2.Value);
 
-        // First card is secret from opponent
-        CreateCard(
-            0,
-            game.Player1Card1.Value,
-            true
-        );
-
-        // Second card is public
-        CreateCard(
-            0,
-            game.Player1Card2.Value,
-            false
-        );
-
-        CreateCard(
-            1,
-            game.Player2Card1.Value,
-            true
-        );
-
-        CreateCard(
-            1,
-            game.Player2Card2.Value,
-            false
-        );
+        CreateCard(1, localPlayer == 1 ? game.Player2Card1.Value : (int?)null);
+        CreateCard(1, game.Player2Card2.Value);
     }
 
     // =========================
     // CREATE CARD
     // =========================
 
-    private void CreateCard(
-        int ownerPlayer,
-        int cardValue,
-        bool isSecretCard)
+    private void CreateCard(int ownerPlayer, int? visibleValue)
     {
         if (cardPrefab == null)
         {
             Debug.LogError("Card Prefab is not assigned!");
             return;
         }
-
-        if (BoardGameManager.Instance == null)
-            return;
-
-        int localPlayer =
-            BoardGameManager.Instance.GetLocalPlayerNumber();
-
-        if (localPlayer == -1)
-            return;
 
         Transform spawnPoint =
             ownerPlayer == 0
@@ -227,17 +183,13 @@ public class CardVisualManager : MonoBehaviour
             );
         }
 
-        // Secret only to the opponent
-        bool hideNumber =
-            isSecretCard && ownerPlayer != localPlayer;
-
         TMP_Text numberText =
             card.GetComponentInChildren<TMP_Text>();
 
         if (numberText != null)
         {
             numberText.text =
-                hideNumber ? "?" : cardValue.ToString();
+                visibleValue?.ToString() ?? "?";
         }
         else
         {
@@ -252,8 +204,7 @@ public class CardVisualManager : MonoBehaviour
             "Created card for Player " +
             (ownerPlayer + 1) +
             " | Card #" + cards.Count +
-            " | Secret: " + isSecretCard +
-            " | Hidden locally: " + hideNumber
+            " | Hidden locally: " + !visibleValue.HasValue
         );
     }
 
@@ -261,18 +212,35 @@ public class CardVisualManager : MonoBehaviour
     // CLEAR
     // =========================
 
+    private void ResetVisuals()
+    {
+        if (visualRound >= 0)
+            ClearAllCards();
+
+        visualRound = -1;
+        visualLocalPlayer = -1;
+        previousP1Count = 0;
+        previousP2Count = 0;
+    }
+
     private void ClearAllCards()
     {
         foreach (GameObject card in player1VisualCards)
         {
             if (card != null)
+            {
+                card.SetActive(false);
                 Destroy(card);
+            }
         }
 
         foreach (GameObject card in player2VisualCards)
         {
             if (card != null)
+            {
+                card.SetActive(false);
                 Destroy(card);
+            }
         }
 
         player1VisualCards.Clear();

@@ -1,45 +1,53 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class TableClick : MonoBehaviour
 {
-    private void OnMouseDown()
+    [SerializeField] private Collider tableCollider;
+
+    private void Update()
     {
-        // إذا كبسنا على UI لا نعتبرها كبسة على الطاولة
+        Mouse mouse = Mouse.current;
+        if (tableCollider == null || mouse == null ||
+            !mouse.leftButton.wasPressedThisFrame || mouse.rightButton.isPressed)
+            return;
+
+        BoardGameManager game = BoardGameManager.Instance;
+        if (game == null || !game.IsSpawned || !game.GameStarted.Value ||
+            !game.TargetSelected.Value || !game.IsMyTurn() ||
+            game.ShopOpen.Value || game.IsLocalPlayerBlocked())
+            return;
+
         if (EventSystem.current != null &&
             EventSystem.current.IsPointerOverGameObject())
-        {
             return;
-        }
 
-        if (BoardGameManager.Instance == null)
-        {
-            Debug.LogWarning("BoardGameManager not found.");
+        Camera camera = Camera.main;
+        if (camera == null)
             return;
-        }
 
-        BoardGameManager game =
-            BoardGameManager.Instance;
-
-        if (!game.GameStarted.Value)
-        {
-            Debug.Log("Game has not started yet.");
+        Vector2 position = mouse.position.ReadValue();
+        if (!camera.pixelRect.Contains(position))
             return;
-        }
 
-        if (!game.TargetSelected.Value)
-        {
-            Debug.Log("Target has not been selected yet.");
+        SkillDestroyerCamera skillCamera =
+            camera.GetComponentInParent<SkillDestroyerCamera>();
+        if (skillCamera != null && skillCamera.IsSelecting)
             return;
-        }
 
-        if (!game.IsMyTurn())
-        {
-            Debug.Log("Not your turn.");
+        Ray ray = camera.ScreenPointToRay(position);
+        if (!tableCollider.Raycast(ray, out _, camera.farClipPlane))
             return;
-        }
 
-        Debug.Log("TABLE CLICKED -> PASS");
+        // Give number and skill cards priority when their ray also hits the table.
+        foreach (RaycastHit hit in Physics.RaycastAll(
+            ray, camera.farClipPlane, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (hit.collider.GetComponentInParent<CardClick>() != null ||
+                hit.collider.GetComponentInParent<SkillCardClick>() != null)
+                return;
+        }
 
         game.PassTurnRpc();
     }

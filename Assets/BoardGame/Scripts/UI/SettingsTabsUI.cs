@@ -25,43 +25,43 @@ public class SettingsTabsUI : MonoBehaviour
 
     public void OpenGraphics()
     {
-        graphicsPanel.SetActive(true);
-        audioPanel.SetActive(false);
-        gameplayPanel.SetActive(false);
-
-        UpdateTabColors(0);
+        OpenPanel(graphicsPanel);
     }
 
     public void OpenAudio()
     {
-        graphicsPanel.SetActive(false);
-        audioPanel.SetActive(true);
-        gameplayPanel.SetActive(false);
-
-        UpdateTabColors(1);
+        OpenPanel(audioPanel);
     }
 
     public void OpenGameplay()
     {
-        graphicsPanel.SetActive(false);
-        audioPanel.SetActive(false);
-        gameplayPanel.SetActive(true);
-
-        UpdateTabColors(2);
+        OpenPanel(gameplayPanel);
     }
 
-    private void UpdateTabColors(int selectedTab)
+    public void CloseSettings()
     {
-        graphicsButton.color =
-            selectedTab == 0 ? selectedColor : unselectedColor;
+        gameObject.SetActive(false);
+        OpenGraphics();
+    }
 
-        audioButton.color =
-            selectedTab == 1 ? selectedColor : unselectedColor;
+    private void OpenPanel(GameObject selectedPanel)
+    {
+        HideOtherPanel(graphicsPanel, selectedPanel);
+        HideOtherPanel(audioPanel, selectedPanel);
+        HideOtherPanel(gameplayPanel, selectedPanel);
+        selectedPanel.SetActive(true);
 
-        gameplayButton.color =
-            selectedTab == 2 ? selectedColor : unselectedColor;
+        graphicsButton.color = selectedPanel == graphicsPanel ? selectedColor : unselectedColor;
+        audioButton.color = selectedPanel == audioPanel ? selectedColor : unselectedColor;
+        gameplayButton.color = selectedPanel == gameplayPanel ? selectedColor : unselectedColor;
 
         if (closeButton != null)
             closeButton.color = unselectedColor;
+    }
+
+    private static void HideOtherPanel(GameObject panel, GameObject selectedPanel)
+    {
+        if (panel != selectedPanel)
+            panel.SetActive(false);
     }
 }
