@@ -113,7 +113,7 @@ public class VoiceChatUI : MonoBehaviour
         if (microphoneText != null)
         {
             microphoneText.text =
-                micOn ? "MIC ON" : "MIC OFF";
+                micOn ? "On" : "Off";
         }
 
         if (muteOpponentText != null)
