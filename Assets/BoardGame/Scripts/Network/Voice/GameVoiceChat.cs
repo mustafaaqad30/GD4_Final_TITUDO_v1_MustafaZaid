@@ -35,6 +35,7 @@ public class GameVoiceChat : MonoBehaviour
     private bool busy;
     private bool switchingDevice;
     private int operationVersion;
+    private Task leaveOperation = Task.CompletedTask;
 
     private static Task initializationTask;
 
@@ -82,16 +83,20 @@ public class GameVoiceChat : MonoBehaviour
 
     public async void JoinRoom(string roomCode)
     {
-        if (busy ||
-            switchingDevice ||
-            string.IsNullOrWhiteSpace(roomCode))
+        if (string.IsNullOrWhiteSpace(roomCode))
         {
             return;
         }
 
-        busy = true;
-
         int version = ++operationVersion;
+        while (busy || switchingDevice || !leaveOperation.IsCompleted)
+        {
+            await Task.Yield();
+            if (this == null || version != operationVersion)
+                return;
+        }
+
+        busy = true;
 
         try
         {
@@ -589,10 +594,14 @@ public class GameVoiceChat : MonoBehaviour
     // LEAVE VOICE ROOM
     // =====================================
 
-    public async void LeaveRoom()
+    public void LeaveRoom()
     {
         ++operationVersion;
+        leaveOperation = LeaveRoomAsync(leaveOperation);
+    }
 
+    private async Task LeaveRoomAsync(Task previousLeave)
+    {
         IsConnected = false;
         MicrophoneEnabled = false;
         OpponentMuted = false;
@@ -603,6 +612,7 @@ public class GameVoiceChat : MonoBehaviour
 
         try
         {
+            await previousLeave;
             if (IsVivoxLoggedIn())
             {
                 VivoxService.Instance.MuteInputDevice();

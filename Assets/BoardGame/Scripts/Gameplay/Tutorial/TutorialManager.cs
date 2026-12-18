@@ -1079,6 +1079,11 @@ public class TutorialManager : MonoBehaviour
             "Tutorial completed!";
     }
 
+    public void SkipTutorial()
+    {
+        FinishTutorial();
+    }
+
     private void FinishTutorial()
     {
         if (!AuthenticationService.Instance.IsSignedIn)

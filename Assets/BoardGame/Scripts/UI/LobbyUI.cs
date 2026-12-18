@@ -81,6 +81,7 @@ public class LobbyUI : MonoBehaviour
 
         networkManager.OnClientConnectedCallback += OnClientConnected;
         networkManager.OnClientDisconnectCallback += OnClientDisconnected;
+        networkManager.OnClientStopped += OnClientStopped;
 
         if (createRoomButton != null)
             createRoomButton.onClick.AddListener(CreateRoom);
@@ -154,11 +155,30 @@ public class LobbyUI : MonoBehaviour
 
     private void OpenJoinRoom()
     {
-        if (connectionPending || gameStarting)
+        if (!CanConnect())
             return;
 
         ClearErrors();
         ShowPanel(joinRoomPanel);
+    }
+
+    public void BackToMainMenu()
+    {
+        if (connectionPending || gameStarting)
+            return;
+
+        if (relayManager != null && !relayManager.CanConnect)
+            return;
+
+        if (networkManager != null &&
+            (networkManager.IsListening ||
+             networkManager.IsConnectedClient ||
+             networkManager.ShutdownInProgress))
+        {
+            return;
+        }
+
+        SceneManager.LoadScene("MainMenu");
     }
 
     private void BackToLobby()
@@ -170,17 +190,22 @@ public class LobbyUI : MonoBehaviour
         ShowPanel(lobbyPanel);
     }
 
+    private bool CanConnect()
+    {
+        return relayManager != null &&
+               networkManager != null &&
+               relayManager.CanConnect &&
+               !connectionPending &&
+               !gameStarting;
+    }
+
     // =====================================
     // CREATE ROOM
     // =====================================
 
-    public void CreateRoom()
+    public async void CreateRoom()
     {
-        if (relayManager == null ||
-            networkManager == null ||
-            connectionPending ||
-            networkManager.IsListening ||
-            networkManager.ShutdownInProgress)
+        if (!CanConnect())
         {
             return;
         }
@@ -193,21 +218,23 @@ public class LobbyUI : MonoBehaviour
         ClearErrors();
         ShowPanel(loadingPanel);
 
-        relayManager.CreateRoom();
+        bool started = await relayManager.CreateRoomAsync();
+        if (this == null)
+            return;
+
+        if (!started && connectionPending)
+            ConnectionFailed(relayManager.Status);
+        else
+            TryOpenConnectedRoom();
     }
 
     // =====================================
     // JOIN ROOM
     // =====================================
 
-    public void JoinRoom()
+    public async void JoinRoom()
     {
-        if (relayManager == null ||
-            networkManager == null ||
-            roomCodeInput == null ||
-            connectionPending ||
-            networkManager.IsListening ||
-            networkManager.ShutdownInProgress)
+        if (!CanConnect() || roomCodeInput == null)
         {
             return;
         }
@@ -234,7 +261,14 @@ public class LobbyUI : MonoBehaviour
         ClearErrors();
         ShowPanel(loadingPanel);
 
-        relayManager.JoinRoom(code);
+        bool started = await relayManager.JoinRoomAsync(code);
+        if (this == null)
+            return;
+
+        if (!started && connectionPending)
+            ConnectionFailed(relayManager.Status);
+        else
+            TryOpenConnectedRoom();
     }
 
     // =====================================
@@ -249,13 +283,16 @@ public class LobbyUI : MonoBehaviour
         if (networkManager == null || relayManager == null)
             return;
 
-        if (!networkManager.IsConnectedClient)
+        if (relayManager.IsLeaving || relayManager.IsConnecting ||
+            networkManager.ShutdownInProgress ||
+            !networkManager.IsConnectedClient)
             return;
 
         if (string.IsNullOrEmpty(relayManager.JoinCode))
             return;
 
         connectionPending = false;
+        previousPanel = null;
 
         UpdateRoomCode(relayManager.JoinCode);
 
@@ -275,6 +312,8 @@ public class LobbyUI : MonoBehaviour
             ? previousPanel
             : lobbyPanel;
 
+        previousPanel = null;
+        gameStarting = false;
         ShowPanel(target);
         ShowError(message, target);
 
@@ -449,26 +488,38 @@ public class LobbyUI : MonoBehaviour
             "[LobbyUI] Client disconnected: " + clientId
         );
 
-        if (networkManager == null)
+        RefreshUI();
+    }
+
+    private void OnClientStopped(bool wasHost)
+    {
+        if (relayManager != null && relayManager.IsLeaving)
             return;
 
-        if (clientId == networkManager.LocalClientId)
+        if (connectionPending)
         {
-            localReady = false;
-            gameStarting = false;
-
-            if (connectionPending)
-            {
-                ConnectionFailed(
-                    "Unable to connect to the room."
-                );
-            }
-            else
-            {
-                ShowPanel(lobbyPanel);
-            }
+            ConnectionFailed("Unable to connect to the room.");
+        }
+        else
+        {
+            ResetRoomState();
+            ShowPanel(lobbyPanel);
         }
 
+        RefreshUI();
+    }
+
+    public void ResetRoomState()
+    {
+        connectionPending = false;
+        gameStarting = false;
+        localReady = false;
+        previousPanel = null;
+        readyManager = null;
+
+        SubscribeSceneEvents();
+        UpdateRoomCode("");
+        ClearErrors();
         RefreshUI();
     }
 
@@ -493,27 +544,6 @@ public class LobbyUI : MonoBehaviour
     {
         if (connectionStatusText != null)
             connectionStatusText.text = status;
-
-        if (!connectionPending)
-            return;
-
-        string message = (status ?? "").ToLowerInvariant();
-
-        bool failed =
-            message.Contains("failed") ||
-            message.Contains("unable to join") ||
-            message.Contains("disconnected") ||
-            message.Contains("not found") ||
-            message.Contains("please wait") ||
-            message.Contains("already connected") ||
-            message.Contains("shutting down") ||
-            message.Contains("please enter");
-
-        if (failed)
-        {
-            ConnectionFailed(status);
-            return;
-        }
 
         TryOpenConnectedRoom();
     }
@@ -629,12 +659,7 @@ public class LobbyUI : MonoBehaviour
 
         // CONNECTION BUTTONS
 
-        bool canConnect =
-            !connected &&
-            !connectionPending &&
-            !gameStarting &&
-            !networkManager.IsListening &&
-            !networkManager.ShutdownInProgress;
+        bool canConnect = CanConnect();
 
         if (createRoomButton != null)
             createRoomButton.interactable = canConnect;
@@ -649,6 +674,7 @@ public class LobbyUI : MonoBehaviour
     // =====================================
     // CLEANUP
     // =====================================
+
 
     private void OnDestroy()
     {
@@ -665,6 +691,8 @@ public class LobbyUI : MonoBehaviour
 
             networkManager.OnClientDisconnectCallback -=
                 OnClientDisconnected;
+
+            networkManager.OnClientStopped -= OnClientStopped;
         }
 
         if (subscribedSceneManager != null)

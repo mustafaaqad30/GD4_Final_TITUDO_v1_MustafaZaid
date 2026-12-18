@@ -44,7 +44,7 @@ public class LeaveConfirmationUI : MonoBehaviour
         leaveConfirmationPanel.SetActive(false);
     }
 
-    private void ConfirmLeave()
+    private async void ConfirmLeave()
     {
         if (isLeaving)
             return;
@@ -59,57 +59,30 @@ public class LeaveConfirmationUI : MonoBehaviour
 
         isLeaving = true;
 
-        relayManager.OnStatusChanged += OnLeaveStatusChanged;
-
         leaveConfirmationPanel.SetActive(false);
         roomPanel.SetActive(false);
         lobbyPanel.SetActive(false);
         loadingPanel.SetActive(true);
 
-        relayManager.LeaveRoom();
-    }
-
-    private void OnLeaveStatusChanged(string status)
-    {
-        if (!isLeaving)
+        bool left = await relayManager.LeaveRoomAsync();
+        if (this == null)
             return;
 
-        if (status == "Not connected")
-        {
-            FinishLeaving();
-        }
-        else if (
-            status.Contains("failed") ||
-            status.Contains("timed out") ||
-            status.Contains("Please wait"))
-        {
-            isLeaving = false;
-
-            relayManager.OnStatusChanged -= OnLeaveStatusChanged;
-
-            NetworkManager network = NetworkManager.Singleton;
-
-            bool stillConnected =
-                network != null && network.IsConnectedClient;
-
-            loadingPanel.SetActive(false);
-            roomPanel.SetActive(stillConnected);
-            lobbyPanel.SetActive(!stillConnected);
-
-            Debug.LogWarning(status);
-        }
-    }
-
-    private void FinishLeaving()
-    {
         isLeaving = false;
+        NetworkManager network = NetworkManager.Singleton;
+        bool stillConnected = !left &&
+            network != null && network.IsConnectedClient;
 
-        relayManager.OnStatusChanged -= OnLeaveStatusChanged;
+        if (!stillConnected && TryGetComponent(out LobbyUI lobbyUI))
+            lobbyUI.ResetRoomState();
 
         leaveConfirmationPanel.SetActive(false);
-        roomPanel.SetActive(false);
+        roomPanel.SetActive(stillConnected);
         loadingPanel.SetActive(false);
-        lobbyPanel.SetActive(true);
+        lobbyPanel.SetActive(!stillConnected);
+
+        if (!left)
+            Debug.LogWarning(relayManager.Status);
     }
 
     private void OnDestroy()
@@ -123,7 +96,5 @@ public class LeaveConfirmationUI : MonoBehaviour
         if (noButton != null)
             noButton.onClick.RemoveListener(CloseConfirmation);
 
-        if (relayManager != null)
-            relayManager.OnStatusChanged -= OnLeaveStatusChanged;
     }
 }

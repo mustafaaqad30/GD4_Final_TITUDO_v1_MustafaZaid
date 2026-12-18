@@ -25,6 +25,8 @@ public class LobbyReadyManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        Instance = this;
+
         if (IsServer)
         {
             hostReady.Value = false;
@@ -170,9 +172,11 @@ public class LobbyReadyManager : NetworkBehaviour
             Instance = null;
     }
 
-    private void OnDestroy()
+    public override void OnDestroy()
     {
         if (Instance == this)
             Instance = null;
+
+        base.OnDestroy();
     }
 }
