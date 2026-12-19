@@ -222,6 +222,8 @@ public class TutorialManager : MonoBehaviour
             case Stage.Cards:
                 stage = Stage.Draw;
 
+                SoundEffectsPlayer.Play(SoundEffect.YouTurn);
+
                 message =
                     "DRAW A CARD\n\n" +
                     "Click any NUMBER CARD on the table " +
@@ -360,38 +362,30 @@ public class TutorialManager : MonoBehaviour
 
     private bool AddPlayerCard(int value)
     {
-        int oldTotal = playerTotal;
-        int oldLastCard = playerLastCard;
-        int oldTarget = target;
-        int oldMana = playerMana;
+        int totalAfterDraw = playerTotal + value;
+        if (value == 1 && playerLastCard == 1)
+            totalAfterDraw += 3;
+
+        if (TryConsumeSecondChance(totalAfterDraw, target))
+        {
+            message =
+                "SECOND CHANCE SAVED YOU!\n\n" +
+                "The busting draw was cancelled.";
+
+            return false;
+        }
 
         playerTotal += value;
 
         SpawnNumberCard(value, true, true);
 
-        ApplyPassive(value, playerLastCard, true);
+        SoundEffectsPlayer.Play(SoundEffect.DrawCard);
+
+        bool savedFromTarget = ApplyPassive(value, playerLastCard, true);
         playerLastCard = value;
 
         if (playerTotal > target)
         {
-            if (secondChance)
-            {
-                secondChance = false;
-
-                playerTotal = oldTotal;
-                playerLastCard = oldLastCard;
-                target = oldTarget;
-                playerMana = oldMana;
-
-                RemoveLastNumberCard();
-
-                message =
-                    "SECOND CHANCE SAVED YOU!\n\n" +
-                    "The busting draw was cancelled.";
-
-                return false;
-            }
-
             if (stage == Stage.RoundTwo)
             {
                 EndRoundTwo(
@@ -412,9 +406,9 @@ public class TutorialManager : MonoBehaviour
             return true;
         }
 
-        message =
-            "You drew " + value +
-            ". Your total: " + playerTotal;
+        message = savedFromTarget
+            ? "SECOND CHANCE SAVED YOU!\n\nThe Target reduction was cancelled."
+            : "You drew " + value + ". Your total: " + playerTotal;
 
         return false;
     }
@@ -424,6 +418,8 @@ public class TutorialManager : MonoBehaviour
         if (stage == Stage.Pass)
         {
             stage = Stage.Mana;
+
+            SoundEffectsPlayer.Play(SoundEffect.PassTurn);
 
             message =
                 "PASS COMPLETE!\n\n" +
@@ -443,6 +439,8 @@ public class TutorialManager : MonoBehaviour
             return;
 
         passes++;
+
+        SoundEffectsPlayer.Play(SoundEffect.PassTurn);
 
         if (passes >= 2)
         {
@@ -513,6 +511,8 @@ public class TutorialManager : MonoBehaviour
         playerSkills.Add(id);
         RefreshSkillCards();
 
+        SoundEffectsPlayer.Play(SoundEffect.SkillBuy);
+
         if (stage == Stage.SkillBuy &&
             id == lessonSkills[lessonIndex])
         {
@@ -557,6 +557,8 @@ public class TutorialManager : MonoBehaviour
             playerSkills.RemoveAt(index);
             RefreshSkillCards();
 
+            SoundEffectsPlayer.Play(SoundEffect.SkillUse);
+
             if (id == 5)
             {
                 AddPlayerCard(10);
@@ -581,21 +583,13 @@ public class TutorialManager : MonoBehaviour
         playerSkills.RemoveAt(index);
         RefreshSkillCards();
 
+        SoundEffectsPlayer.Play(SoundEffect.SkillUse);
+
         if (stage != Stage.RoundTwo)
             return;
 
-        if (botTotal > target)
-        {
-            EndRoundTwo(
-                true,
-                "Computer exceeded the Target.");
-        }
-        else if (playerTotal > target)
-        {
-            EndRoundTwo(
-                false,
-                "You exceeded the Target.");
-        }
+        if (botTotal > target || playerTotal > target)
+            ResolveRoundTwo();
     }
 
     private void BeginDestroyerSelection(bool inRoundTwo)
@@ -662,6 +656,8 @@ public class TutorialManager : MonoBehaviour
 
                 RefreshSkillCards();
 
+                SoundEffectsPlayer.Play(SoundEffect.SkillUse);
+
                 if (destroyerStartedInRoundTwo)
                 {
                     stage = Stage.RoundTwo;
@@ -699,21 +695,23 @@ public class TutorialManager : MonoBehaviour
                 return false;
 
             case 1:
-                target = Mathf.Max(1, target - 3);
+                bool savedFromTarget = ReduceTarget(3);
 
-                message =
-                    "TARGET BREAKER!\n" +
-                    "New Target: " + target;
+                message = savedFromTarget
+                    ? "SECOND CHANCE SAVED YOU!\n\nThe Target reduction was cancelled."
+                    : "TARGET BREAKER!\nNew Target: " + target;
                 break;
 
             case 2:
+                bool wasProtected = secondChance;
                 if (AddPlayerCard(
                     guided ? 4 : Random.Range(1, 11)))
                 {
                     return true;
                 }
 
-                message = "DOUBLE DRAW ACTIVATED!";
+                if (!wasProtected || secondChance)
+                    message = "DOUBLE DRAW ACTIVATED!";
                 break;
 
             case 3:
@@ -745,7 +743,7 @@ public class TutorialManager : MonoBehaviour
 
                 message =
                     "SECOND CHANCE READY!\n" +
-                    "Your next busting draw is protected.";
+                    "You are protected from your first bust this round.";
                 break;
 
             default:
@@ -820,6 +818,8 @@ public class TutorialManager : MonoBehaviour
 
             stage = Stage.GuidedComplete;
 
+            SoundEffectsPlayer.Play(SoundEffect.EndRound);
+
             message =
                 "ROUND 1/2 COMPLETE!\n\n" +
                 "You learned the rules, skills, " +
@@ -828,13 +828,32 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    private void ApplyPassive(
+    private bool TryConsumeSecondChance(int total, int limit)
+    {
+        if (!secondChance || total <= limit)
+            return false;
+
+        secondChance = false;
+        return true;
+    }
+
+    private bool ReduceTarget(int amount)
+    {
+        int newTarget = Mathf.Max(1, target - amount);
+        if (playerTotal <= target && TryConsumeSecondChance(playerTotal, newTarget))
+            return true;
+
+        target = newTarget;
+        return false;
+    }
+
+    private bool ApplyPassive(
         int value,
         int previous,
         bool isPlayer)
     {
         if (value != previous)
-            return;
+            return false;
 
         if (value == 1)
         {
@@ -848,7 +867,7 @@ public class TutorialManager : MonoBehaviour
         }
         else if (value == 2)
         {
-            target = Mathf.Max(1, target - 2);
+            return ReduceTarget(2);
         }
         else if (value == 3)
         {
@@ -859,6 +878,8 @@ public class TutorialManager : MonoBehaviour
                 botMana =
                     Mathf.Min(20, botMana + 4);
         }
+
+        return false;
     }
 
     private void StartRoundTwo()
@@ -904,6 +925,8 @@ public class TutorialManager : MonoBehaviour
 
         playerTurn = true;
         turnNumber++;
+
+        SoundEffectsPlayer.Play(SoundEffect.YouTurn);
 
         if (turnNumber > 1)
         {
@@ -971,6 +994,8 @@ public class TutorialManager : MonoBehaviour
                 passes++;
                 message = "Computer passed.";
 
+                SoundEffectsPlayer.Play(SoundEffect.PassTurn);
+
                 if (passes >= 2)
                 {
                     botBusy = false;
@@ -990,13 +1015,16 @@ public class TutorialManager : MonoBehaviour
                 SpawnNumberCard(
                     value, false, true);
 
-                ApplyPassive(
+                SoundEffectsPlayer.Play(SoundEffect.DrawCard);
+
+                bool savedFromTarget = ApplyPassive(
                     value, botLastCard, false);
 
                 botLastCard = value;
 
-                message =
-                    "Computer drew " + value + ".";
+                message = savedFromTarget
+                    ? "SECOND CHANCE SAVED YOU!\n\nThe Target reduction was cancelled."
+                    : "Computer drew " + value + ".";
 
                 if (botTotal > target)
                 {
@@ -1028,6 +1056,27 @@ public class TutorialManager : MonoBehaviour
 
     private void ResolveRoundTwo()
     {
+        bool playerExceeded = playerTotal > target;
+        bool botExceeded = botTotal > target;
+
+        if (playerExceeded && botExceeded)
+        {
+            EndRoundTwo(null, "Both players exceeded the Target.");
+            return;
+        }
+
+        if (playerExceeded)
+        {
+            EndRoundTwo(false, "You exceeded the Target.");
+            return;
+        }
+
+        if (botExceeded)
+        {
+            EndRoundTwo(true, "Computer exceeded the Target.");
+            return;
+        }
+
         int playerDistance = target - playerTotal;
         int botDistance = target - botTotal;
 
@@ -1055,14 +1104,20 @@ public class TutorialManager : MonoBehaviour
         bool? playerWon,
         string reason)
     {
+        if (roundEnded)
+            return;
+
         roundEnded = true;
         playerTurn = false;
+        secondChance = false;
 
         shop.ForceClose();
 
         stage = Stage.RoundTwoComplete;
         hudPlayerPoints = !playerWon.HasValue ? 5 : playerWon.Value ? 10 : 0;
         hudComputerPoints = !playerWon.HasValue ? 5 : playerWon.Value ? 0 : 10;
+
+        SoundEffectsPlayer.Play(SoundEffect.EndRound);
 
         string result = !playerWon.HasValue
             ? "DRAW! +5 EACH"
@@ -1201,19 +1256,6 @@ public class TutorialManager : MonoBehaviour
     private void ClearSkillCards()
     {
         ClearSkillCardObjects();
-    }
-
-    private void RemoveLastNumberCard()
-    {
-        if (numberCards.Count == 0)
-            return;
-
-        int index = numberCards.Count - 1;
-
-        if (numberCards[index] != null)
-            Destroy(numberCards[index]);
-
-        numberCards.RemoveAt(index);
     }
 
     private void ClearNumberCards()
@@ -1384,6 +1426,7 @@ public class TutorialManager : MonoBehaviour
                     "NEXT",
                     GUILayout.Height(45)))
                 {
+                    SoundEffectsPlayer.Play(SoundEffect.ButtonClick);
                     Advance();
                 }
                 break;
@@ -1426,6 +1469,7 @@ public class TutorialManager : MonoBehaviour
                     "TEST BONUS",
                     GUILayout.Height(45)))
                 {
+                    SoundEffectsPlayer.Play(SoundEffect.ButtonClick);
                     TestPassive();
                 }
                 break;
@@ -1461,6 +1505,7 @@ public class TutorialManager : MonoBehaviour
                     "FINISH TUTORIAL",
                     GUILayout.Height(45)))
                 {
+                    SoundEffectsPlayer.Play(SoundEffect.ButtonClick);
                     stage = Stage.Finished;
                     FinishTutorial();
                 }

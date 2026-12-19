@@ -26,7 +26,7 @@ public class TutorialShopSystem : MonoBehaviour
         "Draw one additional number card.",
         "Block the opponent's next turn.",
         "Add 1 to 5 points to the opponent's total.",
-        "Cancel one draw that would exceed the Target."
+        "Prevent your first Target bust this round."
     };
 
     public bool IsOpen { get; private set; }

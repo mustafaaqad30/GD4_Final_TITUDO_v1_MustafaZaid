@@ -38,6 +38,13 @@ public class GameUI : MonoBehaviour
     [Header("Panel")]
     [SerializeField] private CanvasGroup gamePanelCanvasGroup;
 
+    [Header("Round Result")]
+    [SerializeField] private GameObject roundResultPanel;
+    [SerializeField] private GameObject roundWinText;
+    [SerializeField] private GameObject roundLoseText;
+    [SerializeField] private GameObject roundDrawText;
+    [SerializeField] private TMP_Text roundPointsText;
+
     [Header("Coin Flip")]
     [SerializeField] private Button headsButton;
     [SerializeField] private Button tailsButton;
@@ -98,6 +105,7 @@ public class GameUI : MonoBehaviour
         UpdateScores();
         UpdateMana();
         UpdateTargetSelection();
+        UpdateRoundResult();
         UpdateRoundProgress();
         UpdateYourTurnIndicator();
     }
@@ -250,6 +258,52 @@ public class GameUI : MonoBehaviour
     // =====================================
     // TARGET / ROUND / GAME UI
     // =====================================
+
+    private void UpdateRoundResult()
+    {
+        if (roundResultPanel == null)
+            return;
+
+        int localPlayer = gameManager.GetLocalPlayerNumber();
+        int winner = gameManager.RoundWinner.Value;
+
+        if (!gameManager.IsSpawned || !gameManager.RoundEnded.Value ||
+            gameManager.GameFinished.Value || localPlayer < 0 || localPlayer > 1 ||
+            winner < 0 || winner > 2)
+        {
+            HideRoundResult();
+            return;
+        }
+
+        bool draw = winner == 2;
+        bool win = winner == localPlayer;
+        bool lose = !draw && !win;
+
+        if (roundWinText != null)
+            roundWinText.SetActive(win);
+
+        if (roundLoseText != null)
+            roundLoseText.SetActive(lose);
+
+        if (roundDrawText != null)
+            roundDrawText.SetActive(draw);
+
+        if (roundPointsText != null)
+        {
+            roundPointsText.text = draw ? "+5 Points" : "+10 Points";
+            roundPointsText.gameObject.SetActive(!lose);
+        }
+
+        // The host's round state controls both the display and its duration.
+        if (!roundResultPanel.activeSelf)
+            roundResultPanel.SetActive(true);
+    }
+
+    private void HideRoundResult()
+    {
+        if (roundResultPanel != null && roundResultPanel.activeSelf)
+            roundResultPanel.SetActive(false);
+    }
 
     private void UpdateTargetSelection()
     {
@@ -603,6 +657,8 @@ public class GameUI : MonoBehaviour
 
     private void HideGamePanel()
     {
+        HideRoundResult();
+
         if (yourTurnPanel != null)
             yourTurnPanel.SetActive(false);
         shownCoinResult = -1;
@@ -632,6 +688,12 @@ public class GameUI : MonoBehaviour
     // =====================================
     // CLEANUP
     // =====================================
+
+    private void OnDisable()
+    {
+        // GameOverUI disables GamePanel after the final round.
+        HideRoundResult();
+    }
 
     private void OnDestroy()
     {

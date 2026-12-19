@@ -34,7 +34,7 @@ public class BoardGameManager : NetworkBehaviour
 
     [SerializeField] private int totalRounds = 8;
 
-    [SerializeField] private float roundResultDuration = 5f;
+    [SerializeField, Min(0.1f)] private float roundResultDuration = 3f;
 
     [Header("Card Settings")]
 
@@ -271,6 +271,8 @@ public class BoardGameManager : NetworkBehaviour
 
                   " bought " + GetSkillName(skillId) + " for " + cost + " Mana");
 
+        PlaySoundRpc(SoundEffect.SkillBuy, CurrentTurn.Value);
+
         CloseShop();
 
     }
@@ -331,7 +333,7 @@ public class BoardGameManager : NetworkBehaviour
 
     public NetworkVariable<int> BlockedPlayer = new(-1);
 
-    // Server-authoritative protection for one future busting draw.
+    // Server-authoritative protection for the first bust of the current round.
     public NetworkVariable<bool> Player1SecondChance = new(false);
     public NetworkVariable<bool> Player2SecondChance = new(false);
 
@@ -380,6 +382,8 @@ public class BoardGameManager : NetworkBehaviour
         ShopSecondsLeft.Value = Mathf.Max(0.1f, shopDuration);
 
         ShopOpen.Value = true;
+
+        PlaySoundRpc(SoundEffect.YouTurn, CurrentTurn.Value);
 
         Debug.Log("Skill shop opened for player " + (CurrentTurn.Value + 1));
 
@@ -801,6 +805,13 @@ public class BoardGameManager : NetworkBehaviour
         {
             DealStartingCards();
 
+            if (Player1Total.Value > TargetNumber.Value ||
+                Player2Total.Value > TargetNumber.Value)
+            {
+                ResolveRound();
+                return;
+            }
+
             // Keep the coin-flip winner as the starting player.
             int startingPlayer = TargetChooser.Value;
             if (startingPlayer != 0 && startingPlayer != 1)
@@ -1026,54 +1037,43 @@ public class BoardGameManager : NetworkBehaviour
 
         owned.RemoveAt(skillIndex);
         protection.Value = true;
+        FeedbackRpc("Protection Ready!", player, 0, player, 0);
+        PlaySoundRpc(SoundEffect.SkillUse, player);
         Debug.Log("SECOND CHANCE ARMED | Player " + (player + 1));
     }
 
-    // Returns true only when Second Chance prevented a bust.
-    // Snapshots include passive side effects (target and mana) and public card state.
-    private bool GiveProtectedCardToPlayer(int player)
+    private bool TryConsumeSecondChance(int player, int total, int target)
     {
-        if (!IsServer) return false;
-
-        List<NumberCard> cards = player == 0 ? player1Cards : player2Cards;
-        int countBefore = cards.Count;
-        int p1Total = Player1Total.Value, p2Total = Player2Total.Value;
-        int p1Visible = Player1VisibleTotal.Value, p2Visible = Player2VisibleTotal.Value;
-        int p1Count = Player1CardCount.Value, p2Count = Player2CardCount.Value;
-        int p1Last = Player1LastCard.Value, p2Last = Player2LastCard.Value;
-        int target = TargetNumber.Value;
-        int p1Mana = Player1Mana.Value, p2Mana = Player2Mana.Value;
-
-        GiveCardToPlayer(player);
-        if (GetPlayerTotal(player) <= TargetNumber.Value) return false;
-
         NetworkVariable<bool> protection = player == 0
             ? Player1SecondChance : Player2SecondChance;
-        if (!protection.Value) return false;
+        if (!protection.Value || total <= target)
+            return false;
 
-        if (cards.Count > countBefore)
-        {
-            NumberCard canceledCard = cards[cards.Count - 1];
-            cards.RemoveAt(cards.Count - 1);
-            // Undo the deck removal as well; keep the deck's original order.
-            deck.Insert(0, canceledCard);
-        }
-
-        Player1Total.Value = p1Total;
-        Player2Total.Value = p2Total;
-        Player1VisibleTotal.Value = p1Visible;
-        Player2VisibleTotal.Value = p2Visible;
-        Player1CardCount.Value = p1Count;
-        Player2CardCount.Value = p2Count;
-        Player1LastCard.Value = p1Last;
-        Player2LastCard.Value = p2Last;
-        TargetNumber.Value = target;
-        Player1Mana.Value = p1Mana;
-        Player2Mana.Value = p2Mana;
         protection.Value = false;
 
+        FeedbackRpc("Protected!", player, 0, player, 0);
         Debug.Log("SECOND CHANCE SAVED PLAYER " + (player + 1));
         return true;
+    }
+
+    private void ReduceTarget(int amount)
+    {
+        int oldTarget = TargetNumber.Value;
+        int newTarget = Mathf.Max(1, oldTarget - amount);
+
+        // The target is shared. Cancel the reduction for everyone if it
+        // would newly bust a protected player.
+        bool savedPlayer1 = Player1Total.Value <= oldTarget &&
+            TryConsumeSecondChance(0, Player1Total.Value, newTarget);
+        bool savedPlayer2 = Player2Total.Value <= oldTarget &&
+            TryConsumeSecondChance(1, Player2Total.Value, newTarget);
+
+        if (!savedPlayer1 && !savedPlayer2)
+        {
+            TargetNumber.Value = newTarget;
+            if (newTarget != oldTarget)
+                FeedbackRpc((newTarget - oldTarget).ToString(), -1, 1, -1, 1);
+        }
     }
 
     // DRAW
@@ -1112,7 +1112,7 @@ public class BoardGameManager : NetworkBehaviour
 
         consecutivePasses = 0;
 
-        if (GiveProtectedCardToPlayer(playerNumber))
+        if (GiveCardToPlayer(playerNumber))
         {
             SwitchTurn();
             return;
@@ -1204,6 +1204,8 @@ public class BoardGameManager : NetworkBehaviour
 
         consecutivePasses++;
 
+        PlaySoundRpc(SoundEffect.PassTurn, -1);
+
         Debug.Log(
 
             "Player " + (playerNumber + 1) + " PASSED."
@@ -1258,19 +1260,28 @@ public class BoardGameManager : NetworkBehaviour
 
     // Passives only trigger on an actual draw, not when starting cards are dealt.
 
-    private void GiveCardToPlayer(int playerNumber)
+    // Returns true when a busting draw was canceled by Second Chance.
+    private bool GiveCardToPlayer(int playerNumber)
 
     {
 
         if (!IsServer)
 
-            return;
+            return false;
 
         List<NumberCard> cards = playerNumber == 0 ? player1Cards : player2Cards;
 
         int previousValue = cards.Count > 0 ? cards[cards.Count - 1].Value : -1;
 
         NumberCard card = TakeCardFromDeck();
+
+        int totalAfterDraw = GetPlayerTotal(playerNumber) + card.Value;
+        if (previousValue == 1 && card.Value == 1)
+            totalAfterDraw += 3;
+
+        // Discard a busting draw before publishing any card or passive state.
+        if (TryConsumeSecondChance(playerNumber, totalAfterDraw, TargetNumber.Value))
+            return true;
 
         cards.Add(card);
 
@@ -1304,11 +1315,13 @@ public class BoardGameManager : NetworkBehaviour
 
         Debug.Log("P" + (playerNumber + 1) + " received card: " + card.Value);
 
+        PlaySoundRpc(SoundEffect.DrawCard, -1);
+
         // The matching cards must be consecutive in this player's own draw history.
 
         if (previousValue != card.Value)
 
-            return;
+            return false;
 
         switch (card.Value)
 
@@ -1338,6 +1351,7 @@ public class BoardGameManager : NetworkBehaviour
 
                 }
 
+                FeedbackRpc("+3", playerNumber, 2, -1, 0);
                 Debug.Log("PASSIVE 1+1 | Player " + (playerNumber + 1) + " gained +3 total");
 
                 break;
@@ -1346,13 +1360,14 @@ public class BoardGameManager : NetworkBehaviour
 
                 // Keep the target positive, like other target-changing mechanics.
 
-                TargetNumber.Value = Mathf.Max(1, TargetNumber.Value - 2);
+                ReduceTarget(2);
 
-                Debug.Log("PASSIVE 2+2 | Target decreased to " + TargetNumber.Value);
+                Debug.Log("PASSIVE 2+2 | Target: " + TargetNumber.Value);
 
                 break;
 
             case 3:
+                int oldMana = playerNumber == 0 ? Player1Mana.Value : Player2Mana.Value;
 
                 if (playerNumber == 0)
 
@@ -1362,11 +1377,15 @@ public class BoardGameManager : NetworkBehaviour
 
                     Player2Mana.Value = Mathf.Min(20, Player2Mana.Value + 4);
 
+                int gained = (playerNumber == 0 ? Player1Mana.Value : Player2Mana.Value) - oldMana;
+                if (gained > 0) FeedbackRpc("+" + gained, playerNumber, 3, playerNumber, 0);
                 Debug.Log("PASSIVE 3+3 | Player " + (playerNumber + 1) + " gained +4 Mana");
 
                 break;
 
         }
+
+        return false;
 
     }
 
@@ -1439,10 +1458,13 @@ public class BoardGameManager : NetworkBehaviour
             return;
         }
 
+        int oldMana = playerNumber == 0 ? Player1Mana.Value : Player2Mana.Value;
         if (playerNumber == 0)
             Player1Mana.Value = Mathf.Min(20, Player1Mana.Value + 2);
         else
             Player2Mana.Value = Mathf.Min(20, Player2Mana.Value + 2);
+        int gained = (playerNumber == 0 ? Player1Mana.Value : Player2Mana.Value) - oldMana;
+        if (gained > 0) FeedbackRpc("+" + gained, playerNumber, 3, playerNumber, 0);
     }
 
     // ROUND RESULT
@@ -1590,6 +1612,8 @@ public class BoardGameManager : NetworkBehaviour
 
         );
 
+        PlaySoundRpc(SoundEffect.EndRound, -1);
+
         if (nextRoundCoroutine != null)
 
             StopCoroutine(nextRoundCoroutine);
@@ -1606,9 +1630,9 @@ public class BoardGameManager : NetworkBehaviour
 
     {
 
-        yield return new WaitForSeconds(
+        yield return new WaitForSecondsRealtime(
 
-            Mathf.Max(0f, roundResultDuration)
+            Mathf.Max(0.1f, roundResultDuration)
 
         );
 
@@ -1845,8 +1869,11 @@ public class BoardGameManager : NetworkBehaviour
         int destroyedSkill = opponentSkills[targetSkillIndex];
 
         opponentSkills.RemoveAt(targetSkillIndex);
+        FeedbackRpc("Skill Destroyed!", 1 - player, 0, -1, 2);
 
         mySkills.RemoveAt(destroyerIndex);
+
+        PlaySoundRpc(SoundEffect.SkillUse, player);
 
         Debug.Log("SKILL DESTROYER USED | Player: " +
 
@@ -1890,13 +1917,19 @@ public class BoardGameManager : NetworkBehaviour
 
             return;
 
-        TargetNumber.Value -= 3;
+        ReduceTarget(3);
 
         mySkills.RemoveAt(skillIndex);
+
+        PlaySoundRpc(SoundEffect.SkillUse, player);
 
         Debug.Log("TARGET BREAKER USED | Player: " + (player + 1) +
 
                   " | New Target: " + TargetNumber.Value);
+
+        if (Player1Total.Value > TargetNumber.Value ||
+            Player2Total.Value > TargetNumber.Value)
+            ResolveRound();
 
     }
 
@@ -1932,11 +1965,14 @@ public class BoardGameManager : NetworkBehaviour
 
         mySkills.RemoveAt(skillIndex);
 
-        if (GiveProtectedCardToPlayer(player))
+        PlaySoundRpc(SoundEffect.SkillUse, player);
+
+        if (GiveCardToPlayer(player))
             return;
 
         int total = GetPlayerTotal(player);
 
+        FeedbackRpc("Extra Card!", player, 2, -1, 0);
         Debug.Log("DOUBLE DRAW USED | Player: " + (player + 1) +
 
                   " | New Total: " + total);
@@ -2000,6 +2036,9 @@ public class BoardGameManager : NetworkBehaviour
         skills.RemoveAt(skillIndex);
 
         BlockedPlayer.Value = opponent;
+        FeedbackRpc("Turn Blocked!", opponent, 0, -1, 2);
+
+        PlaySoundRpc(SoundEffect.SkillUse, player);
 
         Debug.Log("TURN BLOCK USED | Player " + (player + 1) +
 
@@ -2068,6 +2107,12 @@ public class BoardGameManager : NetworkBehaviour
 
         skills.RemoveAt(skillIndex);
 
+        PlaySoundRpc(SoundEffect.SkillUse, player);
+
+        if (TryConsumeSecondChance(opponent, GetPlayerTotal(opponent) + boost,
+            TargetNumber.Value))
+            return;
+
         if (opponent == 0)
 
         {
@@ -2088,6 +2133,7 @@ public class BoardGameManager : NetworkBehaviour
 
         }
 
+        FeedbackRpc("+" + boost, opponent, 2, -1, 2);
         int opponentTotal = GetPlayerTotal(opponent);
 
         Debug.Log("TOTAL BOOSTER USED | Player " + (player + 1) +
@@ -2102,6 +2148,25 @@ public class BoardGameManager : NetworkBehaviour
 
             EndRound(player);
 
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void FeedbackRpc(string message, int player, int location, int audience, int color, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId) return;
+        if (audience >= 0 && audience != GetLocalPlayerNumber()) return;
+        if (SkillFeedbackUI.Instance != null)
+            SkillFeedbackUI.Instance.Show(message, player, location, color);
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void PlaySoundRpc(SoundEffect sound, int player, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId)
+            return;
+
+        if (player < 0 || player == GetLocalPlayerNumber())
+            SoundEffectsPlayer.Play(sound);
     }
 
     public override void OnNetworkDespawn()

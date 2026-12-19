@@ -32,6 +32,11 @@ public class SFXVolumeSettings : MonoBehaviour
         ApplyVolume(GetSavedVolume());
     }
 
+    internal static void RestoreMixerVolume(AudioMixer mixer)
+    {
+        ApplyMixerVolume(mixer, GetSavedVolume());
+    }
+
     private static float GetSavedVolume()
     {
         return Mathf.Clamp(PlayerPrefs.GetFloat(SaveKey, 100f), 0f, 100f);
@@ -47,14 +52,22 @@ public class SFXVolumeSettings : MonoBehaviour
 
     private void ApplyVolume(float value)
     {
+        ApplyMixerVolume(audioMixer, value);
+
+        if (volumeValueText != null)
+            volumeValueText.text = Mathf.RoundToInt(value) + "%";
+    }
+
+    private static void ApplyMixerVolume(AudioMixer mixer, float value)
+    {
+        if (mixer == null)
+            return;
+
         float decibels = value <= 0f
             ? -80f
             : Mathf.Log10(value / 100f) * 20f;
 
-        audioMixer.SetFloat("SFXVolume", decibels);
-
-        if (volumeValueText != null)
-            volumeValueText.text = Mathf.RoundToInt(value) + "%";
+        mixer.SetFloat("SFXVolume", decibels);
     }
 
     private void OnDestroy()

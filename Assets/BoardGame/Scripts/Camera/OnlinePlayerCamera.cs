@@ -52,6 +52,15 @@ public class OnlinePlayerCamera : MonoBehaviour
 
         BoardGameManager game = BoardGameManager.Instance;
 
+        // Both players keep the target controls open until the server resolves the selection.
+        if (game != null && game.GameStarted.Value && !game.TargetSelected.Value)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            look.Stop();
+            return;
+        }
+
         if (game == null ||
             game.GameFinished.Value ||
             externalCameraLock ||
