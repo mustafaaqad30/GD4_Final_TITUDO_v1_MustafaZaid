@@ -38,9 +38,9 @@ public class BoardGameManager : NetworkBehaviour
 
     [Header("Card Settings")]
 
-    [SerializeField] private int minCardValue = 1;
+    [SerializeField, Range(1, 7)] private int minCardValue = 1;
 
-    [SerializeField] private int maxCardValue = 10;
+    [SerializeField, Range(1, 7)] private int maxCardValue = 7;
 
     // GAME STATE
 

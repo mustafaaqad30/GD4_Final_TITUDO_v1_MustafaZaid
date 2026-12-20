@@ -1,8 +1,6 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
-using TMPro;
 
 public class SkillCardClick : MonoBehaviour
 {
@@ -15,8 +13,15 @@ public class SkillCardClick : MonoBehaviour
     private static int selectingPlayer = -1;
     private static SkillDestroyerCamera activeCamera;
 
-    private TMP_Text skillText;
     private bool revealed;
+
+    private CardDesigns cardDesigns;
+    private GameObject currentDesign;
+
+    public void SetCardDesigns(CardDesigns designs)
+    {
+        cardDesigns = designs;
+    }
 
     public void Setup(int owner, int index, int skill)
     {
@@ -24,30 +29,34 @@ public class SkillCardClick : MonoBehaviour
         skillIndex = index;
         skillId = skill;
 
-        skillText = GetComponentInChildren<TMP_Text>();
-
         BoardGameManager game = BoardGameManager.Instance;
 
-        if (game != null && skillText != null)
-        {
-            bool isOpponent =
-                ownerPlayer != game.GetLocalPlayerNumber();
+        bool isOpponent = game == null ||
+            ownerPlayer != game.GetLocalPlayerNumber();
 
-            skillText.text = isOpponent
-                ? "?"
-                : BoardGameManager.GetSkillName(skillId);
+        UpdateAppearance(!isOpponent);
+    }
+
+    private void UpdateAppearance(bool showFace)
+    {
+        GameObject designPrefab = null;
+
+        if (cardDesigns != null)
+        {
+            designPrefab = showFace
+                ? cardDesigns.GetSkillCard(skillId)
+                : cardDesigns.hiddenCard;
         }
+
+        currentDesign = CardDesigns.ShowCard(gameObject, designPrefab,
+            showFace ? BoardGameManager.GetSkillName(skillId) : "?",
+            false, currentDesign);
     }
 
     public void RevealCard()
     {
         revealed = true;
-
-        if (skillText != null)
-        {
-            skillText.text =
-                BoardGameManager.GetSkillName(skillId);
-        }
+        UpdateAppearance(true);
     }
 
     private void Update()
@@ -98,6 +107,7 @@ public class SkillCardClick : MonoBehaviour
                 hit.collider.GetComponentInParent<SkillCardClick>();
 
             if (clickedCard == null ||
+                !clickedCard.isActiveAndEnabled ||
                 hit.distance >= nearestDistance)
                 continue;
 
@@ -125,7 +135,8 @@ public class SkillCardClick : MonoBehaviour
 
         foreach (OnlinePlayerCamera controller in controllers)
         {
-            string objectName = controller.gameObject.name.Replace(" ", "");
+            string objectName =
+                controller.gameObject.name.Replace(" ", "");
 
             if (objectName != playerName)
                 continue;
@@ -269,6 +280,7 @@ public class SkillCardClick : MonoBehaviour
                 Debug.LogWarning(
                     "Skill Destroyer camera is not configured."
                 );
+
                 return;
             }
 

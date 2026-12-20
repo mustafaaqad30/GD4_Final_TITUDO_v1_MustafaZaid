@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c56347f5427ab6041b34aef68ab2e540, type: 3}
+  m_Name: CardDesigns
+  m_EditorClassIdentifier: Assembly-CSharp::CardDesigns
+  number1: {fileID: 0}
+  number2: {fileID: 0}
+  number3: {fileID: 0}
+  number4: {fileID: 0}
+  number5: {fileID: 0}
+  number6: {fileID: 0}
+  number7: {fileID: 0}
+  skillDestroyer: {fileID: 0}
+  targetBreaker: {fileID: 0}
+  doubleDraw: {fileID: 0}
+  turnBlock: {fileID: 0}
+  totalBooster: {fileID: 0}
+  secondChance: {fileID: 0}
+  hiddenCard: {fileID: 0}
+  skillDestroyerUI: {fileID: 0}
+  targetBreakerUI: {fileID: 0}
+  doubleDrawUI: {fileID: 0}
+  turnBlockUI: {fileID: 0}
+  totalBoosterUI: {fileID: 0}
+  secondChanceUI: {fileID: 0}
