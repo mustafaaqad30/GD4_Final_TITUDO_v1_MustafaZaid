@@ -17,7 +17,7 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private GameObject cardPrefab;
     [SerializeField] private Transform playerCardsPoint;
     [SerializeField] private Transform botCardsPoint;
-    [SerializeField] private float cardSpacing = 1.2f;
+    [SerializeField] private float cardSpacing = 0.36f;
 
     [Header("Skill Cards")]
     [SerializeField] private GameObject skillCardPrefab;
@@ -291,9 +291,8 @@ public class TutorialManager : MonoBehaviour
 
         GameObject card = Instantiate(
             cardPrefab,
-            holder.position +
-            holder.right * (index * cardSpacing),
-            holder.rotation);
+            CardVisualManager.GetCardPosition(holder, index, index + 1, cardSpacing),
+            holder.rotation * Quaternion.Euler(0f, 90f, 0f));
 
         card.name = prefix + index;
 
@@ -324,6 +323,17 @@ public class TutorialManager : MonoBehaviour
             visible ? value.ToString() : "?", true);
 
         numberCards.Add(card);
+
+        int cardIndex = 0;
+        foreach (GameObject existing in numberCards)
+        {
+            if (existing == null || !existing.name.StartsWith(prefix))
+                continue;
+
+            existing.transform.position = CardVisualManager.GetCardPosition(
+                holder, cardIndex, index + 1, cardSpacing);
+            cardIndex++;
+        }
     }
 
     public void OnCardClicked()
@@ -1191,8 +1201,9 @@ public class TutorialManager : MonoBehaviour
             GameObject card = Instantiate(
                 skillCardPrefab, holder);
 
-            card.transform.localPosition =
-                Vector3.right * (i * skillSpacing);
+            card.transform.localPosition = Vector3.right *
+                CardVisualManager.GetCenteredOffset(i, skills.Count,
+                    skillSpacing, 9.5f);
 
             card.transform.localRotation =
                 Quaternion.identity;
