@@ -11163,6 +11163,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -1.8509
       objectReference: {fileID: 0}
+    - target: {fileID: 905155934046076442, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
+      propertyPath: m_Name
+      value: smoke tea
+      objectReference: {fileID: 0}
     - target: {fileID: 983526446777796517, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -11.460182
@@ -11327,6 +11331,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -2.7476
       objectReference: {fileID: 0}
+    - target: {fileID: 5379904663375319886, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
+      propertyPath: m_Name
+      value: smoke sug
+      objectReference: {fileID: 0}
     - target: {fileID: 5596571973023537530, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
       propertyPath: m_LocalPosition.x
       value: 7.31
@@ -11434,6 +11442,10 @@ PrefabInstance:
     - target: {fileID: 7735111538995581205, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
       propertyPath: m_LocalPosition.z
       value: -4.891
+      objectReference: {fileID: 0}
+    - target: {fileID: 7737721787474658362, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
+      propertyPath: m_Name
+      value: smoke tea
       objectReference: {fileID: 0}
     - target: {fileID: 7740431023559704680, guid: 568d70fa3a08fe248a8d6079bb7f40e2, type: 3}
       propertyPath: m_LocalPosition.x
