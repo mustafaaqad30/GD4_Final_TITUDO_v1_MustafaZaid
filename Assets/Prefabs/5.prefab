@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 4305428348111701895}
   - component: {fileID: -4236071008408395034}
   m_Layer: 0
-  m_Name: Card1
+  m_Name: 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -194,7 +194,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: eadbf628cacbb1f449e3f43cf10b0273, type: 2}
+  - {fileID: 2100000, guid: 7580366e7b998874a952d09ac8a8935f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
