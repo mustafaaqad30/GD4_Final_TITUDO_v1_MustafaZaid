@@ -10,6 +10,9 @@ using Unity.Services.Authentication;
 [RequireComponent(typeof(TutorialShopSystem))]
 public class TutorialManager : MonoBehaviour
 {
+    [Header("Card Designs")]
+    [SerializeField] private CardDesigns cardDesigns;
+
     [Header("Number Cards")]
     [SerializeField] private GameObject cardPrefab;
     [SerializeField] private Transform playerCardsPoint;
@@ -209,7 +212,7 @@ public class TutorialManager : MonoBehaviour
             case Stage.Target:
                 stage = Stage.Cards;
 
-                DealCards(7, 9, 6, 8);
+                DealCards(7, 5, 6, 7);
 
                 message =
                     "SECRET AND PUBLIC CARDS\n\n" +
@@ -228,7 +231,7 @@ public class TutorialManager : MonoBehaviour
                     "DRAW A CARD\n\n" +
                     "Click any NUMBER CARD on the table " +
                     "to draw a new card.\n\n" +
-                    "Number cards have values from 1 to 10.";
+                    "Number cards have values from 1 to 7.";
                 break;
 
             case Stage.Mana:
@@ -312,15 +315,13 @@ public class TutorialManager : MonoBehaviour
         tutorialClick.Setup(this);
         tutorialClick.enabled = true;
 
-        TMP_Text label =
-            card.GetComponentInChildren<TMP_Text>();
+        bool visible = isPlayer || faceUp;
+        GameObject designPrefab = cardDesigns != null
+            ? (visible ? cardDesigns.GetNumberCard(value) : cardDesigns.hiddenCard)
+            : null;
 
-        if (label != null)
-        {
-            label.text = isPlayer || faceUp
-                ? value.ToString()
-                : "?";
-        }
+        CardDesigns.ShowCard(card, designPrefab,
+            visible ? value.ToString() : "?", true);
 
         numberCards.Add(card);
     }
@@ -352,7 +353,7 @@ public class TutorialManager : MonoBehaviour
 
         passes = 0;
 
-        int value = Random.Range(1, 11);
+        int value = Random.Range(1, 8);
 
         if (AddPlayerCard(value))
             return;
@@ -470,7 +471,7 @@ public class TutorialManager : MonoBehaviour
         int id = lessonSkills[lessonIndex];
 
         target = 40;
-        DealCards(7, 8, 6, 9);
+        DealCards(7, 6, 6, 7);
 
         secondChance = false;
         blockBot = false;
@@ -484,7 +485,7 @@ public class TutorialManager : MonoBehaviour
         if (id == 5)
         {
             target = 20;
-            DealCards(7, 8, 6, 9);
+            DealCards(7, 7, 6, 7);
         }
 
         playerMana = Mathf.Max(
@@ -561,7 +562,7 @@ public class TutorialManager : MonoBehaviour
 
             if (id == 5)
             {
-                AddPlayerCard(10);
+                AddPlayerCard(7);
             }
 
             CompleteSkillLesson();
@@ -634,15 +635,16 @@ public class TutorialManager : MonoBehaviour
             return;
         }
 
-        TMP_Text label =
-            selectedCard.GetComponentInChildren<TMP_Text>();
-
-        if (label != null &&
-            cardIndex < opponentSkills.Count)
+        if (cardIndex < opponentSkills.Count)
         {
-            label.text =
-                TutorialShopSystem.SkillNames[
-                    opponentSkills[cardIndex]];
+            int skillId = opponentSkills[cardIndex];
+            GameObject designPrefab = cardDesigns != null
+                ? cardDesigns.GetSkillCard(skillId) : null;
+            Transform previousDesign = selectedCard.transform.Find("CardDesign");
+
+            CardDesigns.ShowCard(selectedCard, designPrefab,
+                TutorialShopSystem.SkillNames[skillId], false,
+                previousDesign != null ? previousDesign.gameObject : null);
         }
 
         destroyerCamera.ConfirmSelection(
@@ -705,7 +707,7 @@ public class TutorialManager : MonoBehaviour
             case 2:
                 bool wasProtected = secondChance;
                 if (AddPlayerCard(
-                    guided ? 4 : Random.Range(1, 11)))
+                    guided ? 4 : Random.Range(1, 8)))
                 {
                     return true;
                 }
@@ -768,7 +770,7 @@ public class TutorialManager : MonoBehaviour
         if (number == 1)
         {
             stage = Stage.PassiveOne;
-            DealCards(5, 1, 6, 8);
+            DealCards(5, 1, 6, 7);
 
             message =
                 "PASSIVE: 1 + 1\n\n" +
@@ -779,7 +781,7 @@ public class TutorialManager : MonoBehaviour
         else if (number == 2)
         {
             stage = Stage.PassiveTwo;
-            DealCards(5, 2, 6, 8);
+            DealCards(5, 2, 6, 7);
 
             message =
                 "PASSIVE: 2 + 2\n\n" +
@@ -790,7 +792,7 @@ public class TutorialManager : MonoBehaviour
         else
         {
             stage = Stage.PassiveThree;
-            DealCards(5, 3, 6, 8);
+            DealCards(5, 3, 6, 7);
 
             message =
                 "PASSIVE: 3 + 3\n\n" +
@@ -910,10 +912,10 @@ public class TutorialManager : MonoBehaviour
         botMana = 2;
 
         DealCards(
-            Random.Range(1, 11),
-            Random.Range(1, 11),
-            Random.Range(1, 11),
-            Random.Range(1, 11));
+            Random.Range(1, 8),
+            Random.Range(1, 8),
+            Random.Range(1, 8),
+            Random.Range(1, 8));
 
         BeginPlayerTurn();
     }
@@ -1007,7 +1009,7 @@ public class TutorialManager : MonoBehaviour
             {
                 passes = 0;
 
-                int value = Random.Range(1, 11);
+                int value = Random.Range(1, 8);
 
                 botTotal += value;
                 botVisible += value;
@@ -1202,16 +1204,12 @@ public class TutorialManager : MonoBehaviour
                 ? "Tutorial_BotSkill_" + i
                 : "Tutorial_PlayerSkill_" + i;
 
-            TMP_Text label =
-                card.GetComponentInChildren<TMP_Text>();
+            GameObject designPrefab = cardDesigns != null
+                ? (isOpponent ? cardDesigns.hiddenCard : cardDesigns.GetSkillCard(skills[i]))
+                : null;
 
-            if (label != null)
-            {
-                label.text = isOpponent
-                    ? "?"
-                    : TutorialShopSystem.SkillNames[
-                        skills[i]];
-            }
+            CardDesigns.ShowCard(card, designPrefab,
+                isOpponent ? "?" : TutorialShopSystem.SkillNames[skills[i]], false);
 
             SkillCardClick onlineClick =
                 card.GetComponent<SkillCardClick>();

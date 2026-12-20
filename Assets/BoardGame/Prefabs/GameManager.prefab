@@ -74,6 +74,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BoardGameManager
   ShowTopMostFoldoutHeaderGroup: 1
   totalRounds: 8
+  minCardValue: 1
+  maxCardValue: 7
   CurrentRound:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0

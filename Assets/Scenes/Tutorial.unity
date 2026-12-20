@@ -4068,7 +4068,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7bd59e29a29067a4ca954ec7a0aaa0fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialManager
-  cardPrefab: {fileID: 125716130950762564, guid: 92a46fa756bf7894c9138e80b6e54eec, type: 3}
+  cardDesigns: {fileID: 11400000, guid: c389626c880d3744fb95e1f13a32e51b, type: 2}
+  cardPrefab: {fileID: 125716130950762564, guid: 5c980f9b99547e54e89ad6a1717dc5fd, type: 3}
   playerCardsPoint: {fileID: 182421611}
   botCardsPoint: {fileID: 369706211}
   cardSpacing: 0.65
@@ -4160,6 +4161,11 @@ MonoBehaviour:
   shopPanel: {fileID: 737216493}
   countdownText: {fileID: 2037570829}
   skipButton: {fileID: 1407063558}
+  cardDesigns: {fileID: 11400000, guid: c389626c880d3744fb95e1f13a32e51b, type: 2}
+  skillCardImages:
+  - {fileID: 60499627}
+  - {fileID: 1264539960}
+  - {fileID: 1910347387}
   skillNames:
   - {fileID: 21822849}
   - {fileID: 425511688}
@@ -6600,6 +6606,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 173e489af6479c9489b5a2532af0f938, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CardVisualManager
+  cardDesigns: {fileID: 0}
   cardPrefab: {fileID: 125716130950762564, guid: 92a46fa756bf7894c9138e80b6e54eec, type: 3}
   player1CardsPoint: {fileID: 182421611}
   player2CardsPoint: {fileID: 369706211}
@@ -10471,6 +10478,11 @@ MonoBehaviour:
   shopPanel: {fileID: 737216493}
   countdownText: {fileID: 2037570829}
   skipButton: {fileID: 1407063558}
+  cardDesigns: {fileID: 0}
+  skillCardImages:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   skillNames:
   - {fileID: 21822849}
   - {fileID: 425511688}
@@ -10515,6 +10527,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 760b6cb6de47f844383bba2bca6dcc76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillCardVisualManager
+  cardDesigns: {fileID: 0}
   skillCardPrefab: {fileID: 2916800698050134333, guid: f406a9a9d0a658f49a9b26fe6a53058c, type: 3}
   player1SkillsHolder: {fileID: 1208267069}
   player2SkillsHolder: {fileID: 1939032371}

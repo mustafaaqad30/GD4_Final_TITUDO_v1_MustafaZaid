@@ -12,6 +12,8 @@ public class RoundShopSystem : MonoBehaviour
     [SerializeField] private Button skipButton;
 
     [Header("Skill Cards")]
+    [SerializeField] private CardDesigns cardDesigns;
+    [SerializeField] private Image[] skillCardImages = new Image[3];
     [SerializeField] private TMP_Text[] skillNames = new TMP_Text[3];
     [SerializeField] private TMP_Text[] skillDescriptions = new TMP_Text[3];
     [SerializeField] private TMP_Text[] skillPrices = new TMP_Text[3];
@@ -20,9 +22,15 @@ public class RoundShopSystem : MonoBehaviour
 
     private BoardGameManager manager;
     private UnityAction[] buyActions;
+    private Sprite[] originalCardSprites;
 
     private void Awake()
     {
+        originalCardSprites = new Sprite[skillCardImages.Length];
+        for (int i = 0; i < skillCardImages.Length; i++)
+            if (skillCardImages[i] != null)
+                originalCardSprites[i] = skillCardImages[i].sprite;
+
         if (shopPanel != null)
             shopPanel.SetActive(false);
 
@@ -84,9 +92,19 @@ public class RoundShopSystem : MonoBehaviour
         {
             int skillId = manager.GetShopOffer(i);
             int cost = BoardGameManager.GetSkillCost(skillId);
+            Sprite design = cardDesigns != null ? cardDesigns.GetShopCard(skillId) : null;
+            bool hasDesign = false;
+
+            if (i < skillCardImages.Length && skillCardImages[i] != null)
+            {
+                hasDesign = design != null;
+                skillCardImages[i].sprite = hasDesign ? design : originalCardSprites[i];
+                skillCardImages[i].preserveAspect = hasDesign;
+            }
 
             if (i < skillNames.Length && skillNames[i] != null)
             {
+                skillNames[i].enabled = !hasDesign;
                 skillNames[i].text = skillId >= 0
                     ? BoardGameManager.GetSkillName(skillId)
                     : "No Skill";
@@ -95,12 +113,14 @@ public class RoundShopSystem : MonoBehaviour
             if (i < skillDescriptions.Length &&
                 skillDescriptions[i] != null)
             {
+                skillDescriptions[i].enabled = !hasDesign;
                 skillDescriptions[i].text =
                     GetSkillDescription(skillId);
             }
 
             if (i < skillPrices.Length && skillPrices[i] != null)
             {
+                skillPrices[i].enabled = !hasDesign;
                 skillPrices[i].text = cost >= 0
                     ? cost + " Mana"
                     : "";

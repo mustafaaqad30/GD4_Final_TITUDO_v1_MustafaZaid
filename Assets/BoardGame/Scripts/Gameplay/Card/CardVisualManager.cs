@@ -1,46 +1,44 @@
-
 using UnityEngine;
-using TMPro;
 using System.Collections.Generic;
 
 public class CardVisualManager : MonoBehaviour
 {
+    [Header("Card Designs")]
+    [SerializeField] private CardDesigns cardDesigns;
+
     [Header("Card Prefab")]
     [SerializeField] private GameObject cardPrefab;
 
     [Header("Card Points")]
-    [Tooltip("The point near Player 1 seat.")]
     [SerializeField] private Transform player1CardsPoint;
-
-    [Tooltip("The point near Player 2 seat.")]
     [SerializeField] private Transform player2CardsPoint;
 
     [Header("Card Layout")]
     [SerializeField] private float cardSpacing = 1.2f;
 
-    private readonly List<GameObject> player1VisualCards =
-        new List<GameObject>();
-
-    private readonly List<GameObject> player2VisualCards =
-        new List<GameObject>();
+    private readonly List<GameObject> player1VisualCards = new();
+    private readonly List<GameObject> player2VisualCards = new();
 
     private int visualRound = -1;
     private int visualLocalPlayer = -1;
 
-    private int previousP1Count = 0;
-    private int previousP2Count = 0;
+    private int previousP1Count;
+    private int previousP2Count;
 
     private void Update()
     {
         BoardGameManager game = BoardGameManager.Instance;
+
         if (game == null || !game.IsSpawned ||
-            !game.GameStarted.Value || !game.TargetSelected.Value)
+            !game.GameStarted.Value ||
+            !game.TargetSelected.Value)
         {
             ResetVisuals();
             return;
         }
 
         int localPlayer = game.GetLocalPlayerNumber();
+
         if (localPlayer < 0)
         {
             ResetVisuals();
@@ -48,7 +46,9 @@ public class CardVisualManager : MonoBehaviour
         }
 
         int round = game.CurrentRound.Value;
-        if (visualRound != round || visualLocalPlayer != localPlayer)
+
+        if (visualRound != round ||
+            visualLocalPlayer != localPlayer)
         {
             ResetVisuals();
 
@@ -60,18 +60,13 @@ public class CardVisualManager : MonoBehaviour
 
             previousP1Count = game.Player1CardCount.Value;
             previousP2Count = game.Player2CardCount.Value;
+
             visualRound = round;
             visualLocalPlayer = localPlayer;
-
-            Debug.Log(
-                "Starting cards created for Player " +
-                (localPlayer + 1)
-            );
 
             return;
         }
 
-        // Player 1 drew
         if (game.Player1CardCount.Value > previousP1Count)
         {
             int cardsAdded =
@@ -79,16 +74,12 @@ public class CardVisualManager : MonoBehaviour
 
             for (int i = 0; i < cardsAdded; i++)
             {
-                CreateCard(
-                    0,
-                    game.Player1LastCard.Value
-                );
+                CreateCard(0, game.Player1LastCard.Value);
             }
 
             previousP1Count = game.Player1CardCount.Value;
         }
 
-        // Player 2 drew
         if (game.Player2CardCount.Value > previousP2Count)
         {
             int cardsAdded =
@@ -96,60 +87,55 @@ public class CardVisualManager : MonoBehaviour
 
             for (int i = 0; i < cardsAdded; i++)
             {
-                CreateCard(
-                    1,
-                    game.Player2LastCard.Value
-                );
+                CreateCard(1, game.Player2LastCard.Value);
             }
 
             previousP2Count = game.Player2CardCount.Value;
         }
     }
 
-    // =========================
-    // STARTING CARDS
-    // =========================
-
-    private void CreateStartingCards(BoardGameManager game, int localPlayer)
+    private void CreateStartingCards(
+        BoardGameManager game, int localPlayer)
     {
-        CreateCard(0, localPlayer == 0 ? game.Player1Card1.Value : (int?)null);
+        CreateCard(0, localPlayer == 0
+            ? game.Player1Card1.Value : (int?)null);
+
         CreateCard(0, game.Player1Card2.Value);
 
-        CreateCard(1, localPlayer == 1 ? game.Player2Card1.Value : (int?)null);
+        CreateCard(1, localPlayer == 1
+            ? game.Player2Card1.Value : (int?)null);
+
         CreateCard(1, game.Player2Card2.Value);
     }
 
-    // =========================
-    // CREATE CARD
-    // =========================
-
-    private void CreateCard(int ownerPlayer, int? visibleValue)
+    private void CreateCard(
+        int ownerPlayer, int? visibleValue)
     {
+        GameObject designPrefab = null;
+
+        if (cardDesigns != null)
+        {
+            designPrefab = visibleValue.HasValue
+                ? cardDesigns.GetNumberCard(visibleValue.Value)
+                : cardDesigns.hiddenCard;
+        }
+
         if (cardPrefab == null)
         {
             Debug.LogError("Card Prefab is not assigned!");
             return;
         }
 
-        Transform spawnPoint =
-            ownerPlayer == 0
-                ? player1CardsPoint
-                : player2CardsPoint;
+        Transform spawnPoint = ownerPlayer == 0
+            ? player1CardsPoint
+            : player2CardsPoint;
 
         if (spawnPoint == null)
-        {
-            Debug.LogError(
-                "Spawn Point missing for Player " +
-                (ownerPlayer + 1)
-            );
-
             return;
-        }
 
-        List<GameObject> cards =
-            ownerPlayer == 0
-                ? player1VisualCards
-                : player2VisualCards;
+        List<GameObject> cards = ownerPlayer == 0
+            ? player1VisualCards
+            : player2VisualCards;
 
         int cardIndex = cards.Count;
 
@@ -164,53 +150,21 @@ public class CardVisualManager : MonoBehaviour
         );
 
         card.name =
-            "Player" +
-            (ownerPlayer + 1) +
-            "_Card_" +
-            (cardIndex + 1);
+            "Player" + (ownerPlayer + 1) +
+            "_Card_" + (cardIndex + 1);
 
-        // Preserve card clicking
         CardClick cardClick = card.GetComponent<CardClick>();
 
-        if (cardClick != null)
-        {
-            cardClick.Setup(ownerPlayer);
-        }
-        else
-        {
-            Debug.LogWarning(
-                "CardClick component missing from Card Prefab!"
-            );
-        }
+        if (cardClick == null)
+            cardClick = card.AddComponent<CardClick>();
 
-        TMP_Text numberText =
-            card.GetComponentInChildren<TMP_Text>();
+        cardClick.Setup(ownerPlayer);
 
-        if (numberText != null)
-        {
-            numberText.text =
-                visibleValue?.ToString() ?? "?";
-        }
-        else
-        {
-            Debug.LogWarning(
-                "NumberText missing from Card Prefab!"
-            );
-        }
+        CardDesigns.ShowCard(card, designPrefab,
+            visibleValue?.ToString() ?? "?", true);
 
         cards.Add(card);
-
-        Debug.Log(
-            "Created card for Player " +
-            (ownerPlayer + 1) +
-            " | Card #" + cards.Count +
-            " | Hidden locally: " + !visibleValue.HasValue
-        );
     }
-
-    // =========================
-    // CLEAR
-    // =========================
 
     private void ResetVisuals()
     {
