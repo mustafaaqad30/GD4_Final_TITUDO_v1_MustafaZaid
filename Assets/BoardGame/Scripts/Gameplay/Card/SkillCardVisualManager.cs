@@ -112,8 +112,9 @@ public class SkillCardVisualManager : MonoBehaviour
                 holder
             );
 
-            card.transform.localPosition =
-                Vector3.right * (i * cardSpacing);
+            card.transform.localPosition = Vector3.right *
+                CardVisualManager.GetCenteredOffset(i, currentSkills.Count,
+                    cardSpacing, 9.5f);
 
             card.transform.localRotation =
                 Quaternion.identity;

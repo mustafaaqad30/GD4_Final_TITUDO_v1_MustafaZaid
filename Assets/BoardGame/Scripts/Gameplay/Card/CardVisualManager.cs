@@ -14,7 +14,7 @@ public class CardVisualManager : MonoBehaviour
     [SerializeField] private Transform player2CardsPoint;
 
     [Header("Card Layout")]
-    [SerializeField] private float cardSpacing = 1.2f;
+    [SerializeField] private float cardSpacing = 0.36f;
 
     private readonly List<GameObject> player1VisualCards = new();
     private readonly List<GameObject> player2VisualCards = new();
@@ -139,14 +139,13 @@ public class CardVisualManager : MonoBehaviour
 
         int cardIndex = cards.Count;
 
-        Vector3 position =
-            spawnPoint.position +
-            spawnPoint.right * (cardIndex * cardSpacing);
+        Vector3 position = GetCardPosition(
+            spawnPoint, cardIndex, cardIndex + 1, cardSpacing);
 
         GameObject card = Instantiate(
             cardPrefab,
             position,
-            spawnPoint.rotation
+            spawnPoint.rotation * Quaternion.Euler(0f, 90f, 0f)
         );
 
         card.name =
@@ -164,6 +163,26 @@ public class CardVisualManager : MonoBehaviour
             visibleValue?.ToString() ?? "?", true);
 
         cards.Add(card);
+
+        for (int i = 0; i < cards.Count; i++)
+        {
+            cards[i].transform.position = GetCardPosition(
+                spawnPoint, i, cards.Count, cardSpacing);
+        }
+    }
+
+    public static float GetCenteredOffset(int index, int count,
+        float spacing, float rowWidth)
+    {
+        float step = Mathf.Min(spacing, rowWidth / Mathf.Max(1, count - 1));
+        return (index - (count - 1) * 0.5f) * step;
+    }
+
+    public static Vector3 GetCardPosition(Transform point, int index, int count,
+        float spacing)
+    {
+        return point.position + point.right *
+            GetCenteredOffset(index, count, spacing, 4.6f);
     }
 
     private void ResetVisuals()
