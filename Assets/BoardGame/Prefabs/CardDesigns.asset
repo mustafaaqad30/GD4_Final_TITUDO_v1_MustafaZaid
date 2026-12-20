@@ -12,23 +12,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c56347f5427ab6041b34aef68ab2e540, type: 3}
   m_Name: CardDesigns
   m_EditorClassIdentifier: Assembly-CSharp::CardDesigns
-  number1: {fileID: 0}
-  number2: {fileID: 0}
-  number3: {fileID: 0}
-  number4: {fileID: 0}
-  number5: {fileID: 0}
-  number6: {fileID: 0}
-  number7: {fileID: 0}
-  skillDestroyer: {fileID: 0}
-  targetBreaker: {fileID: 0}
-  doubleDraw: {fileID: 0}
-  turnBlock: {fileID: 0}
+  number1: {fileID: 125716130950762564, guid: 92a46fa756bf7894c9138e80b6e54eec, type: 3}
+  number2: {fileID: 125716130950762564, guid: 8ec2dd9f01ee4e845bc9be17487327e2, type: 3}
+  number3: {fileID: 125716130950762564, guid: 5c980f9b99547e54e89ad6a1717dc5fd, type: 3}
+  number4: {fileID: 125716130950762564, guid: 8b409df9e7692f6498f182c4a9e7678b, type: 3}
+  number5: {fileID: 125716130950762564, guid: 440cc822ed262e74ebbf0b50b823757c, type: 3}
+  number6: {fileID: 125716130950762564, guid: 03c4062b71411ee499b62ab8cb2ed3d3, type: 3}
+  number7: {fileID: 125716130950762564, guid: 9033b409842e10b46a201236ac251ee7, type: 3}
+  skillDestroyer: {fileID: 125716130950762564, guid: 67dc2dbde23b01a4aa31881a7dd6e32b, type: 3}
+  targetBreaker: {fileID: 125716130950762564, guid: b452ceff4344b57498adce6003931ea1, type: 3}
+  doubleDraw: {fileID: 125716130950762564, guid: 0c67b580504e5674b913c731c69b0d6d, type: 3}
+  turnBlock: {fileID: 125716130950762564, guid: 84e74c13ce9902d41981b5084611dbfa, type: 3}
   totalBooster: {fileID: 0}
-  secondChance: {fileID: 0}
-  hiddenCard: {fileID: 0}
-  skillDestroyerUI: {fileID: 0}
-  targetBreakerUI: {fileID: 0}
-  doubleDrawUI: {fileID: 0}
-  turnBlockUI: {fileID: 0}
+  secondChance: {fileID: 125716130950762564, guid: 9c68de5c99998264fac76b1ebb1e7ef1, type: 3}
+  hiddenCard: {fileID: 125716130950762564, guid: 9f99568518682144fa6e217c87a33a87, type: 3}
+  skillDestroyerUI: {fileID: 21300000, guid: b0706cf03c1d7cb4ba0fd869d9f707ea, type: 3}
+  targetBreakerUI: {fileID: 21300000, guid: 5274bf9c586f8554b95e853d1c1448da, type: 3}
+  doubleDrawUI: {fileID: 21300000, guid: bbb304dc84e4a2b4f86fe98c98fb208b, type: 3}
+  turnBlockUI: {fileID: 21300000, guid: 6daf8f7a1e05eb74382ecf568165aab5, type: 3}
   totalBoosterUI: {fileID: 0}
-  secondChanceUI: {fileID: 0}
+  secondChanceUI: {fileID: 21300000, guid: 5e1fb01dc9b30034ebc46e296f68ed67, type: 3}
