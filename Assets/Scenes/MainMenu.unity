@@ -10813,7 +10813,7 @@ MonoBehaviour:
   loginPanel: {fileID: 1979052670}
   namePanel: {fileID: 1756443889}
   settingsPanel: {fileID: 1043578351}
-  moveSpeed: 3.15
+  moveSpeed: 10
   gravity: -10.36
   mouseSensitivity: 0.08
   maxLookAngle: 80
