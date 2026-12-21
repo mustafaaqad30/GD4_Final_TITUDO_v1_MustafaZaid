@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class TutorialTableClick : MonoBehaviour
@@ -26,8 +25,12 @@ public class TutorialTableClick : MonoBehaviour
             !Mouse.current.leftButton.wasPressedThisFrame)
             return;
 
-        if (EventSystem.current != null &&
-            EventSystem.current.IsPointerOverGameObject())
+        HandleTableClick(Mouse.current.position.ReadValue());
+    }
+
+    private void HandleTableClick(Vector2 pointerPosition)
+    {
+        if (TableClick.IsPointerOverUI(pointerPosition))
             return;
 
         Camera cam = Camera.main;
@@ -35,7 +38,6 @@ public class TutorialTableClick : MonoBehaviour
         if (cam == null)
             return;
 
-        Vector2 pointerPosition = Mouse.current.position.ReadValue();
         if (!cam.pixelRect.Contains(pointerPosition))
             return;
 

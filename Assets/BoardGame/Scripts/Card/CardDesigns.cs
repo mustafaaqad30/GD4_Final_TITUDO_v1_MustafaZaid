@@ -98,8 +98,14 @@ public class CardDesigns : ScriptableObject
         if (numberCard)
         {
             Transform front = card.transform.Find("Card  front");
-            if (front != null && front.TryGetComponent(out MeshRenderer renderer))
-                renderer.enabled = false;
+            if (front != null)
+            {
+                if (front.TryGetComponent(out MeshRenderer renderer))
+                    renderer.enabled = false;
+
+                if (front.TryGetComponent(out Collider collider))
+                    collider.enabled = false;
+            }
         }
 
         if (label != null)

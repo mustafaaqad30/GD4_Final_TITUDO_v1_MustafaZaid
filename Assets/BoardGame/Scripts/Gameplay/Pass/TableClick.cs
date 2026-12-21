@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -13,21 +14,24 @@ public class TableClick : MonoBehaviour
             !mouse.leftButton.wasPressedThisFrame || mouse.rightButton.isPressed)
             return;
 
+        HandleTableClick(mouse.position.ReadValue());
+    }
+
+    private void HandleTableClick(Vector2 position)
+    {
         BoardGameManager game = BoardGameManager.Instance;
         if (game == null || !game.IsSpawned || !game.GameStarted.Value ||
             !game.TargetSelected.Value || !game.IsMyTurn() ||
             game.ShopOpen.Value || game.IsLocalPlayerBlocked())
             return;
 
-        if (EventSystem.current != null &&
-            EventSystem.current.IsPointerOverGameObject())
+        if (IsPointerOverUI(position))
             return;
 
         Camera camera = Camera.main;
         if (camera == null)
             return;
 
-        Vector2 position = mouse.position.ReadValue();
         if (!camera.pixelRect.Contains(position))
             return;
 
@@ -50,5 +54,18 @@ public class TableClick : MonoBehaviour
         }
 
         game.PassTurnRpc();
+    }
+
+    public static bool IsPointerOverUI(Vector2 position)
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        PointerEventData pointer = new PointerEventData(EventSystem.current);
+        pointer.position = position;
+
+        var hits = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, hits);
+        return hits.Count > 0;
     }
 }

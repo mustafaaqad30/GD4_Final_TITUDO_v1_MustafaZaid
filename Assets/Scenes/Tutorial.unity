@@ -11951,9 +11951,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1861350315}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 902b8a9f8cd6c5c4d8747f51314ad35b, type: 3}
+  m_Script: {fileID: 11500000, guid: d61aeacb921df664ea7b58c377ffa728, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TableClick
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialTableClick
+  tutorial: {fileID: 491588299}
   tableCollider: {fileID: 1861350317}
 --- !u!1 &1874340302
 GameObject:
